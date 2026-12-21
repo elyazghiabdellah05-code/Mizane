@@ -34,10 +34,12 @@ export default function PreferencesSection({ onReplayIntro }) {
     setReminders({ [key]: value });
   };
 
-  const switchProps = {
-    trackColor: { false: colors.hairline, true: colors.primary },
-    thumbColor: colors.elevated,
-  };
+  // Interrupteur éteint : piste et bouton bien visibles, même en mode sombre.
+  const switchProps = (value) => ({
+    trackColor: { false: colors.fieldBorder, true: colors.primary },
+    thumbColor: value ? colors.onPrimary : colors.secondaryLabel,
+    ios_backgroundColor: colors.fieldBorder,
+  });
 
   return (
     <View>
@@ -49,7 +51,7 @@ export default function PreferencesSection({ onReplayIntro }) {
             accessibilityLabel="Rappels d’hydratation"
             value={reminders.hydration}
             onValueChange={(v) => toggle('hydration', v)}
-            {...switchProps}
+            {...switchProps(reminders.hydration)}
           />
         }
       />
@@ -60,7 +62,7 @@ export default function PreferencesSection({ onReplayIntro }) {
             accessibilityLabel="Rappels de repas"
             value={reminders.meals}
             onValueChange={(v) => toggle('meals', v)}
-            {...switchProps}
+            {...switchProps(reminders.meals)}
           />
         }
       />

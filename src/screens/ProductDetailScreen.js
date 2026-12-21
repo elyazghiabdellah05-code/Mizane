@@ -209,7 +209,7 @@ export default function ProductDetailScreen({ route, navigation }) {
         <View style={[styles.tr, { borderBottomColor: colors.rule }]}>
           <Text style={[typography.footnote, styles.cLabel, { color: colors.secondaryLabel }]} />
           <Text style={[typography.footnote, styles.cNum, { color: colors.secondaryLabel }]}>Pour 100 g</Text>
-          <Text style={[typography.footnote, styles.cNum, { color: colors.secondaryLabel }]}>{`Pour ${g || 0} g`}</Text>
+          <Text style={[typography.footnote, styles.cNum, { color: colors.secondaryLabel }]}>{`Ma portion (${g || 0} g)`}</Text>
         </View>
         {rows.map((r) => (
           <View key={r.label} style={[styles.tr, { borderBottomColor: colors.hairline }]}>
