@@ -1,0 +1,79 @@
+# Documentation technique — Mizane
+
+## 1. Pile technique
+
+| Besoin | Choix |
+|---|---|
+| Framework | React Native 0.88 + Expo SDK 58, JavaScript, composants fonctionnels |
+| Navigation | React Navigation 7 (native-stack + bottom-tabs) |
+| État | Context API + `useReducer` (`NutritionContext`), `AuthContext`, `ThemeContext` |
+| API REST | Open Food Facts (produit par code-barres, recherche par nom) |
+| Stockage local | AsyncStorage (données par utilisateur), expo-secure-store (session) |
+| Sécurité | expo-crypto : SHA-256 avec sel aléatoire par utilisateur |
+| Caméra | expo-camera (codes EAN/UPC) |
+| Réseau | NetInfo (détection hors-ligne, file d'attente) |
+| Notifications | expo-notifications (rappels locaux quotidiens) |
+| Graphiques | react-native-svg |
+| Tests | Jest + jest-expo + Testing Library |
+
+## 2. Navigation
+
+```
+NavigationContainer
+├─ (déconnecté) AuthStack : Intro (si jamais vue) → Login ⇄ Register
+└─ (connecté)  RootStack
+   ├─ Main (onglets : Aujourd'hui · Scan · Historique · Profil)
+   │   └─ Scan = ScanStack : ScanMain → ProductDetail → CreateProduct
+   ├─ EditMeal  (modale, param mealId)
+   └─ Intro     (modale, replay depuis le Profil)
+```
+
+Paramètres : `Today {dateKey}`, `ScanMain {mealType}`, `ProductDetail {barcode, mealType}`, `CreateProduct {barcode, mealType, editBarcode}`, `EditMeal {mealId}`.
+
+## 3. Données et stockage
+
+| Clé | Contenu |
+|---|---|
+| `mizane:users` | comptes (id, nom, email, sel, hash) |
+| `mizane:attempts` | échecs de connexion par email (verrouillage 5 min après 5 échecs) |
+| `mizane:introSeen`, `mizane:lastEmail`, `mizane:themeMode` | préférences de l'appareil |
+| `mizane.session` (SecureStore) | identifiant de l'utilisateur connecté |
+| `mizane:data:<userId>` | repas, produits en cache et personnels, favoris, combos, poids, objectifs, eau, rappels, file d'attente |
+
+Chaque compte a son propre jeu de données ; supprimer un compte supprime son utilisateur, ses données, ses tentatives et sa session.
+
+## 4. Authentification
+
+- mot de passe ≥ 8 caractères, confirmation à l'inscription ;
+- stockage : `SHA-256(sel + ":" + mot de passe)`, sel aléatoire (expo-crypto) ;
+- migration automatique des anciens hachés sans sel à la prochaine connexion ;
+- session conservée dans SecureStore, valide seulement si l'utilisateur existe encore ;
+- pas de récupération de mot de passe (compte 100 % local) : l'application l'indique clairement.
+
+> Limite assumée : un compte local n'est pas un compte serveur ; l'objectif est pédagogique (formulaire, validation, session, protection des données locales).
+
+## 5. API Open Food Facts
+
+`src/services/openFoodFacts.js` :
+- `fetchProductByBarcode(code)` → `{ok, product}` ou `{ok:false, reason}` avec `NOT_FOUND`, `INCOMPLETE` (calories absentes), `NETWORK`, `TIMEOUT`, `HTTP xxx` ;
+- `searchProductsByName(query)` : recherche rapide (Search-a-licious), repli sur l'ancienne recherche ;
+- timeout et en-tête `User-Agent` explicite ;
+- `mapProduct` normalise : nom, marque, image, portion, kcal/protéines/glucides/sucres/lipides/sel pour 100 g, Nutri-Score, ingrédients.
+
+Hors-ligne : si le réseau est absent, le code est mis en file d'attente (`pendingLookups`) ; `useQueueSync` (monté une fois dans la navigation connectée) récupère les produits dès le retour de la connexion. Les produits déjà scannés restent consultables hors-ligne (cache).
+
+## 6. Gestion des erreurs
+
+- validation de tous les formulaires (`src/utils/validation.js`), messages en français sous les champs ;
+- états d'erreur explicites dans la fiche produit (introuvable, incomplet, réseau, délai dépassé) avec action de secours (réessayer, créer le produit) ;
+- stockage et notifications protégés par `try/catch` ;
+- `ErrorBoundary` global ;
+- confirmations avant les actions destructrices (suppression de compte, remplacement par les données de démo).
+
+## 7. Calculs
+
+Objectifs (Mifflin-St Jeor) : `BMR = 10·poids + 6,25·taille − 5·âge + 5 (homme) / −161 (femme)`, multiplié par le niveau d'activité, ajusté selon l'objectif (perte/maintien/prise), puis réparti en macros selon le plan choisi.
+
+## 8. Thème
+
+« Papier vert » : crème `#F4F1E8`, encre `#1B2A22`, vert `#2F6B4F`, orange réservé au scan, rouge brique réservé aux dépassements ; mode sombre équivalent. Titres en serif système (Georgia / serif). Contrastes texte ≥ 4,5:1.

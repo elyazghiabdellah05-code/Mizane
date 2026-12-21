@@ -1,0 +1,82 @@
+import React, { useState } from 'react';
+import { View, Text, Modal, Pressable, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
+import { MEAL_TYPES } from '../../constants/meals';
+import { validateQuickAdd, parseNumber } from '../../utils/validation';
+import { spacing, typography } from '../../theme/tokens';
+import FormField from '../FormField';
+import PrimaryButton from '../PrimaryButton';
+import Segmented from '../Segmented';
+import KeyboardDoneBar from '../KeyboardDoneBar';
+import Rule from '../Rule';
+
+const OPTIONS = MEAL_TYPES.map((m) => ({ key: m.key, label: m.label === 'Petit-déjeuner' ? 'Petit-déj.' : m.label }));
+
+// Ajout rapide : un aliment sans code-barres (nom, calories, protéines facultatives).
+export default function QuickAddModal({ visible, defaultMealType = 'snack', onClose, onSubmit }) {
+  const { colors } = useTheme();
+  const [name, setName] = useState('');
+  const [kcal, setKcal] = useState('');
+  const [protein, setProtein] = useState('');
+  const [mealType, setMealType] = useState(defaultMealType);
+  const [errors, setErrors] = useState({});
+
+  const reset = () => {
+    setName('');
+    setKcal('');
+    setProtein('');
+    setErrors({});
+  };
+
+  const close = () => {
+    reset();
+    onClose();
+  };
+
+  const submit = () => {
+    const errs = validateQuickAdd({ name, kcal, protein });
+    setErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+    onSubmit({
+      name: name.trim(),
+      kcal: Math.round(parseNumber(kcal)),
+      protein: String(protein).trim() === '' ? 0 : parseNumber(protein),
+      mealType,
+    });
+    reset();
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
+      <View style={styles.backdrop}>
+        <View style={[styles.card, { backgroundColor: colors.background }]}>
+          <View style={styles.header}>
+            <Text style={[typography.title, { color: colors.label }]}>Ajout rapide</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Fermer l’ajout rapide" onPress={close} style={styles.iconBtn}>
+              <Ionicons name="chevron-down" size={22} color={colors.label} />
+            </Pressable>
+          </View>
+          <Rule weight="thick" style={{ marginBottom: spacing.md }} />
+          <FormField label="Nom de l’aliment" value={name} onChangeText={setName} placeholder="ex. Pomme, pâtes maison" error={errors.name} />
+          <View style={styles.twoCol}>
+            <FormField style={styles.col} label="Calories (kcal)" value={kcal} onChangeText={setKcal} keyboardType="number-pad" placeholder="250" error={errors.kcal} />
+            <FormField style={styles.col} label="Protéines (g, facultatif)" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" placeholder="0" error={errors.protein} />
+          </View>
+          <Segmented options={OPTIONS} value={mealType} onChange={setMealType} />
+          <PrimaryButton title="Ajouter au journal" onPress={submit} style={{ marginTop: spacing.md }} />
+        </View>
+        <KeyboardDoneBar />
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
+  card: { padding: spacing.md, paddingBottom: spacing.xl },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  iconBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  twoCol: { flexDirection: 'row', gap: spacing.md },
+  col: { flex: 1 },
+});

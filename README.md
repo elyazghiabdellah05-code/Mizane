@@ -1,0 +1,71 @@
+# Mizane — Votre balance nutritionnelle au quotidien
+
+Application mobile (React Native / Expo) de suivi nutritionnel : on scanne le code-barres d'un produit, Mizane récupère ses valeurs nutritionnelles via **Open Food Facts**, et on l'ajoute à son journal du jour. Le journal est stocké sur le téléphone : **il fonctionne même sans connexion**.
+
+Projet du cours de développement mobile (React Native).
+
+## Fonctionnalités
+
+- Compte local (inscription, connexion, mot de passe salé + haché, verrouillage après 5 échecs, suppression du compte)
+- Introduction en 3 pages (une seule fois, revoir depuis le Profil)
+- **Aujourd'hui** : calories et macros du jour, repas par section (petit-déjeuner, déjeuner, dîner, collation), eau, ajout rapide, combos, navigation entre les jours
+- **Scan** : code-barres (caméra + lampe), saisie manuelle, recherche par nom, favoris et récents
+- **Fiche produit** : Nutri-Score, valeurs pour 100 g / par portion, ingrédients, portion, type de repas, impact sur la journée
+- **Création de produit** personnel (stocké localement)
+- **Historique** : 7 / 28 jours, carte de chaleur, poids et objectif, aliments les plus fréquents, répartition des macros
+- **Profil** : objectifs (calculateur Mifflin-St Jeor), rappels locaux, thème clair/sombre, export CSV, données de démonstration
+- File d'attente hors-ligne : un code scanné sans réseau est récupéré automatiquement au retour de la connexion
+
+## Technologies imposées par le cours
+
+React Native, JavaScript, Git/GitHub, React Navigation (stack + tabs), gestion d'état (Context API + `useReducer`), API REST (Open Food Facts), composants fonctionnels, stockage local (AsyncStorage + SecureStore), authentification, gestion des erreurs.
+
+## Lancer le projet
+
+Prérequis : Node.js 20+ et l'application **Expo Go** sur le téléphone (ou un émulateur).
+
+```bash
+npm install
+npx expo start
+```
+
+Scanner le QR code avec Expo Go. Au besoin : `npx expo start --tunnel`.
+
+> Les rappels (notifications) sont limités dans Expo Go sur Android ; ils fonctionnent dans un build de développement ou un APK.
+
+## Tests
+
+```bash
+npm test
+```
+
+## Générer un APK (EAS Build)
+
+```bash
+npm install -g eas-cli
+eas login
+eas init            # crée votre propre projet EAS (obligatoire après renommage)
+eas build -p android --profile preview
+```
+
+## Structure
+
+```
+App.js                      point d'entrée (providers)
+src/navigation/             React Navigation (Auth / Tabs / Scan / modales)
+src/screens/                écrans
+src/components/             composants réutilisables (today/, scan/, profile/…)
+src/context/                Auth, Nutrition (reducer), Thème
+src/services/               Open Food Facts, notifications
+src/hooks/                  useProductLookup, useQueueSync
+src/utils/                  validation, calculs nutritionnels
+src/storage/                clés de stockage, stockage sécurisé
+__tests__/                  tests Jest
+docs/                       documentation (technique, utilisateur, tests, équipe)
+```
+
+## Équipe
+
+Voir `docs/EQUIPE.md` pour la répartition des tâches et le journal des réunions (à compléter par le groupe).
+
+Données produits : © Open Food Facts contributors, licence ODbL.

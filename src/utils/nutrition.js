@@ -1,0 +1,102 @@
+const round1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
+
+export function toDateKey(input = new Date()) {
+  const d = input instanceof Date ? input : new Date(input);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function kcalFromMacros(protein = 0, carbs = 0, fat = 0) {
+  return Math.round(
+    (Number(protein) || 0) * 4 +
+      (Number(carbs) || 0) * 4 +
+      (Number(fat) || 0) * 9
+  );
+}
+
+export function scaleNutriments(per100g = {}, grams = 100) {
+  const factor = Math.max(0, Number(grams) || 0) / 100;
+  return {
+    kcal: Math.round((Number(per100g.kcal) || 0) * factor),
+    protein: round1((Number(per100g.protein) || 0) * factor),
+    carbs: round1((Number(per100g.carbs) || 0) * factor),
+    fat: round1((Number(per100g.fat) || 0) * factor),
+    sugar: round1((Number(per100g.sugar) || 0) * factor),
+    salt: round1((Number(per100g.salt) || 0) * factor),
+  };
+}
+
+export function dailyTotals(meals = [], dateKey = null) {
+  const filtered = dateKey
+    ? meals.filter((m) => toDateKey(m.loggedAt) === dateKey)
+    : meals;
+
+  const sum = filtered.reduce(
+    (acc, meal) => {
+      const n = meal.nutrients || {};
+      acc.kcal += Number(n.kcal) || 0;
+      acc.protein += Number(n.protein) || 0;
+      acc.carbs += Number(n.carbs) || 0;
+      acc.fat += Number(n.fat) || 0;
+      return acc;
+    },
+    { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+  );
+
+  return {
+    kcal: Math.round(sum.kcal),
+    protein: round1(sum.protein),
+    carbs: round1(sum.carbs),
+    fat: round1(sum.fat),
+  };
+}
+
+const SHORT_DAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+
+export function weeklyTotals(meals = [], days = 7, endDate = new Date()) {
+  const result = [];
+  const end = new Date(endDate);
+  end.setHours(12, 0, 0, 0);
+
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const d = new Date(end);
+    d.setDate(end.getDate() - i);
+    const key = toDateKey(d);
+    const totals = dailyTotals(meals, key);
+    result.push({
+      dateKey: key,
+      label: SHORT_DAYS[d.getDay()],
+      ...totals,
+    });
+  }
+  return result;
+}
+
+const DAYS_FR = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const MONTHS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+// « 2026-12-21 » -> Date locale (midi, pour éviter les décalages d'heure d'été).
+export function dateFromKey(dateKey) {
+  const [y, m, d] = String(dateKey).split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0, 0);
+}
+
+export function addDaysToKey(dateKey, days) {
+  const d = dateFromKey(dateKey);
+  d.setDate(d.getDate() + days);
+  return toDateKey(d);
+}
+
+// « Lun. 21 déc. »
+export function formatDateFr(dateKey) {
+  const d = dateFromKey(dateKey);
+  const day = DAYS_FR[d.getDay()];
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)} ${d.getDate()} ${MONTHS_FR[d.getMonth()]}`;
+}
+
+export function formatMonthDayFr(dateKey) {
+  const d = dateFromKey(dateKey);
+  return `${d.getDate()} ${MONTHS_FR[d.getMonth()]}`;
+}

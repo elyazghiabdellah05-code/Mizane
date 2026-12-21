@@ -1,0 +1,265 @@
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useTheme } from '../context/ThemeContext';
+import { useNutrition } from '../context/NutritionContext';
+import { MEAL_TYPES, mealTypeForNow } from '../constants/meals';
+import { dailyTotals, toDateKey, addDaysToKey, dateFromKey, formatDateFr } from '../utils/nutrition';
+import { spacing, typography } from '../theme/tokens';
+import OfflineBanner from '../components/OfflineBanner';
+import CalorieFigure from '../components/CalorieFigure';
+import MacroRows from '../components/MacroRows';
+import LimitsRow from '../components/LimitsRow';
+import WaterTracker from '../components/WaterTracker';
+import MealRow from '../components/MealRow';
+import MacroCalculatorModal from '../components/MacroCalculatorModal';
+import Rule from '../components/Rule';
+import PrimaryButton from '../components/PrimaryButton';
+import QuickAddModal from '../components/today/QuickAddModal';
+import CombosModal from '../components/today/CombosModal';
+import Snackbar from '../components/today/Snackbar';
+
+// Date du jour affiché + heure actuelle : sert à horodater les ajouts sur le bon jour.
+function timestampFor(dateKey) {
+  const d = dateFromKey(dateKey);
+  const now = new Date();
+  d.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), 0);
+  return d.toISOString();
+}
+
+export default function TodayScreen({ navigation, route }) {
+  const { colors } = useTheme();
+  const {
+    goal, meals, combos, waterByDate, onboarded, toast,
+    setGoal, addMeal, removeMeal, setWater, saveCombo, removeCombo,
+    showToast, clearToast, completeOnboarding,
+  } = useNutrition();
+
+  const todayKey = toDateKey(new Date());
+  const [dateKey, setDateKey] = useState(route?.params?.dateKey || todayKey);
+  const [undoMeal, setUndoMeal] = useState(null);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [combosOpen, setCombosOpen] = useState(false);
+  const undoTimer = useRef(null);
+
+  // Arrivée depuis l'Historique : on affiche le jour demandé (jamais un jour futur).
+  const paramKey = route?.params?.dateKey;
+  useEffect(() => {
+    if (paramKey) setDateKey(paramKey > todayKey ? todayKey : paramKey);
+  }, [paramKey, todayKey]);
+
+  useEffect(() => () => clearTimeout(undoTimer.current), []);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = setTimeout(() => clearToast(), 2500);
+    return () => clearTimeout(t);
+  }, [toast, clearToast]);
+
+  const isToday = dateKey >= todayKey;
+  const prevDateKey = addDaysToKey(dateKey, -1);
+
+  const dayMeals = useMemo(() => meals.filter((m) => toDateKey(m.loggedAt) === dateKey), [meals, dateKey]);
+  const prevDayMeals = useMemo(() => meals.filter((m) => toDateKey(m.loggedAt) === prevDateKey), [meals, prevDateKey]);
+  const totals = useMemo(() => dailyTotals(dayMeals), [dayMeals]);
+
+  const shiftDay = (delta) => {
+    const next = addDaysToKey(dateKey, delta);
+    if (next > todayKey) return;
+    Haptics.selectionAsync();
+    setDateKey(next);
+  };
+
+  const goToday = () => {
+    Haptics.selectionAsync();
+    setDateKey(todayKey);
+    navigation.setParams?.({ dateKey: undefined });
+  };
+
+  const openScanner = (mealType) => {
+    navigation.navigate('Scan', { screen: 'ScanMain', params: mealType ? { mealType } : undefined });
+  };
+
+  const handleEditMeal = (meal) => navigation.navigate('EditMeal', { mealId: meal.id });
+
+  const handleCopyYesterday = (mealType) => {
+    const source = prevDayMeals.filter((m) => m.mealType === mealType);
+    if (source.length === 0) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    source.forEach((m, idx) => {
+      addMeal({ ...m, id: `copy_${Date.now()}_${idx}`, loggedAt: timestampFor(dateKey) }, { silent: true });
+    });
+    showToast(`${source.length} aliment${source.length === 1 ? '' : 's'} copié${source.length === 1 ? '' : 's'} depuis la veille`);
+  };
+
+  const handleSaveCombo = (slotTitle, slotMeals) => {
+    if (!slotMeals || slotMeals.length === 0) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    saveCombo({
+      id: `combo_${Date.now()}`,
+      name: `${slotTitle} (${slotMeals.length} aliment${slotMeals.length === 1 ? '' : 's'})`,
+      mealType: slotMeals[0].mealType,
+      totalKcal: slotMeals.reduce((sum, m) => sum + (m.nutrients?.kcal || 0), 0),
+      items: slotMeals.map(({ id, loggedAt, ...rest }) => rest),
+    });
+  };
+
+  const handleLogCombo = (combo) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    combo.items.forEach((item, idx) => {
+      addMeal({ ...item, id: `combo_log_${Date.now()}_${idx}`, loggedAt: timestampFor(dateKey) }, { silent: true });
+    });
+    setCombosOpen(false);
+    showToast(`Combo « ${combo.name} » ajouté · ${combo.totalKcal} kcal`);
+  };
+
+  const handleDeleteMeal = (meal) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    removeMeal(meal.id);
+    setUndoMeal(meal);
+    clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setUndoMeal(null), 4000);
+  };
+
+  const handleUndo = useCallback(() => {
+    if (!undoMeal) return;
+    clearTimeout(undoTimer.current);
+    addMeal(undoMeal, { silent: true });
+    setUndoMeal(null);
+  }, [undoMeal, addMeal]);
+
+  const handleQuickSubmit = ({ name, kcal, protein, mealType }) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    addMeal({
+      id: `quick_${Date.now()}`,
+      barcode: 'manual',
+      name,
+      brand: 'Ajout rapide',
+      grams: 100,
+      nutrients: { kcal, protein, carbs: 0, fat: 0, sugar: 0, salt: 0 },
+      loggedAt: timestampFor(dateKey),
+      mealType,
+    });
+    setQuickOpen(false);
+  };
+
+  const title = isToday ? "Aujourd'hui" : formatDateFr(dateKey);
+
+  return (
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
+      <OfflineBanner />
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.dateBar}>
+          <View style={styles.dateLeft}>
+            <Text style={[typography.footnote, { color: colors.secondaryLabel }]}>{formatDateFr(dateKey)}</Text>
+            {!isToday && (
+              <Pressable accessibilityRole="button" onPress={goToday} style={[styles.todayPill, { borderColor: colors.primary }]}>
+                <Text style={[typography.footnote, { color: colors.primary, fontWeight: '600' }]}>Aujourd’hui</Text>
+              </Pressable>
+            )}
+          </View>
+          <View style={styles.arrows}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Jour précédent" onPress={() => shiftDay(-1)} style={styles.iconBtn}>
+              <Ionicons name="chevron-back" size={20} color={colors.label} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Jour suivant"
+              accessibilityState={{ disabled: isToday }}
+              disabled={isToday}
+              onPress={() => shiftDay(1)}
+              style={[styles.iconBtn, isToday && { opacity: 0.3 }]}
+            >
+              <Ionicons name="chevron-forward" size={20} color={colors.label} />
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.titleRow}>
+          <Text style={[typography.largeTitle, { color: colors.label, flexShrink: 1 }]} numberOfLines={1}>{title}</Text>
+          <View style={styles.headerBtns}>
+            {combos.length > 0 && (
+              <Pressable accessibilityRole="button" onPress={() => setCombosOpen(true)} style={[styles.quickBtn, { borderColor: colors.primary }]}>
+                <Ionicons name="bookmark-outline" size={14} color={colors.primary} />
+                <Text style={[typography.footnote, { color: colors.primary }]}>Combos</Text>
+              </Pressable>
+            )}
+            <Pressable accessibilityRole="button" onPress={() => setQuickOpen(true)} style={[styles.quickBtn, { borderColor: colors.primary }]}>
+              <Ionicons name="add" size={16} color={colors.primary} />
+              <Text style={[typography.footnote, { color: colors.primary }]}>Ajout rapide</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <CalorieFigure eaten={totals.kcal} goal={goal.kcal} />
+        <MacroRows totals={totals} goal={goal} />
+        <LimitsRow meals={dayMeals} />
+        <WaterTracker cups={waterByDate[dateKey] || 0} onChange={(cups) => setWater(dateKey, cups)} />
+
+        <Text style={[typography.footnote, styles.sectionLabel, { color: colors.secondaryLabel }]}>REPAS</Text>
+        <Rule weight="regular" />
+
+        {MEAL_TYPES.map((sec) => {
+          const slotMeals = dayMeals.filter((m) => m.mealType === sec.key);
+          return (
+            <View key={sec.key}>
+              <MealRow
+                title={sec.label}
+                meals={slotMeals}
+                canCopyYesterday={prevDayMeals.some((m) => m.mealType === sec.key)}
+                onCopyYesterday={() => handleCopyYesterday(sec.key)}
+                onSaveCombo={(items) => handleSaveCombo(sec.label, items)}
+                onAdd={() => openScanner(sec.key)}
+                onEditMeal={handleEditMeal}
+                onDeleteMeal={handleDeleteMeal}
+              />
+              <Rule weight="hairline" />
+            </View>
+          );
+        })}
+
+        {dayMeals.length === 0 && (
+          <View style={styles.emptyBox}>
+            <Text style={[typography.footnote, { color: colors.secondaryLabel }]}>Aucun repas enregistré ce jour-là.</Text>
+            {isToday && <PrimaryButton title="Scanner un premier aliment" onPress={() => openScanner(mealTypeForNow())} style={{ width: '100%' }} />}
+          </View>
+        )}
+      </ScrollView>
+
+      {undoMeal ? (
+        <Snackbar message={`${undoMeal.name} supprimé`} actionLabel="Annuler" onAction={handleUndo} />
+      ) : toast ? (
+        <Snackbar message={toast.message} />
+      ) : null}
+
+      <CombosModal visible={combosOpen} combos={combos} onClose={() => setCombosOpen(false)} onLog={handleLogCombo} onRemove={removeCombo} />
+      <QuickAddModal visible={quickOpen} defaultMealType={mealTypeForNow()} onClose={() => setQuickOpen(false)} onSubmit={handleQuickSubmit} />
+
+      <MacroCalculatorModal
+        visible={!onboarded}
+        onClose={completeOnboarding}
+        onApply={(nextGoal) => {
+          setGoal(nextGoal);
+          completeOnboarding();
+        }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  content: { padding: spacing.md, paddingBottom: spacing.xxl + spacing.xl },
+  dateBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  dateLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  todayPill: { borderWidth: 1, borderRadius: 6, paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  arrows: { flexDirection: 'row', alignItems: 'center' },
+  iconBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md, gap: spacing.sm },
+  headerBtns: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  quickBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 6, minHeight: 36, paddingHorizontal: spacing.sm },
+  sectionLabel: { letterSpacing: 0.8, marginBottom: spacing.xs },
+  emptyBox: { marginTop: spacing.lg, alignItems: 'center', gap: spacing.sm },
+});
