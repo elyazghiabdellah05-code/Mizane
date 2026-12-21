@@ -37,6 +37,10 @@ export default function ProductDetailScreen({ route, navigation }) {
   const [initialised, setInitialised] = useState(false);
 
   useEffect(() => {
+    setInitialised(false);
+  }, [barcode]);
+
+  useEffect(() => {
     if (product && !initialised) {
       setGrams(String(Math.round(product.servingQuantity || 100)));
       setInitialised(true);

@@ -11,7 +11,7 @@ import ProductListRow from './ProductListRow';
 // Recherche par nom : produits déjà en cache d'abord, puis Open Food Facts.
 export default function SearchPanel({ onSelect, onCreate }) {
   const { colors } = useTheme();
-  const { products, cacheProduct } = useNutrition();
+  const { products, favorites, cacheProduct } = useNutrition();
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
@@ -93,7 +93,7 @@ export default function SearchPanel({ onSelect, onCreate }) {
         </View>
       ) : null}
       {results.map((p) => (
-        <ProductListRow key={p.barcode} product={p} onPress={select} />
+        <ProductListRow key={p.barcode} product={p} favorite={favorites.includes(p.barcode)} onPress={select} />
       ))}
       {searched && !searching && !error && results.length === 0 ? (
         <View>

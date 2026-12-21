@@ -33,8 +33,8 @@ export default function ScanScreen({ route, navigation }) {
   const [manualError, setManualError] = useState(null);
 
   useEffect(() => {
-    if (!isFocused) setTorch(false);
-  }, [isFocused]);
+    if (!isFocused || mode !== 'barcode') setTorch(false);
+  }, [isFocused, mode]);
 
   useFocusEffect(
     useCallback(() => {
