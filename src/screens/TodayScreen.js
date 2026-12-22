@@ -20,6 +20,8 @@ import PrimaryButton from '../components/PrimaryButton';
 import QuickAddModal from '../components/today/QuickAddModal';
 import CombosModal from '../components/today/CombosModal';
 import Snackbar from '../components/today/Snackbar';
+import CopyDayModal from '../components/today/CopyDayModal';
+import { copySourceDays, copyMealsToDay } from '../utils/copyMeals';
 
 // Date du jour affiché + heure actuelle : sert à horodater les ajouts sur le bon jour.
 function timestampFor(dateKey) {
@@ -42,6 +44,7 @@ export default function TodayScreen({ navigation, route }) {
   const [undoMeal, setUndoMeal] = useState(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [combosOpen, setCombosOpen] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
   const undoTimer = useRef(null);
 
   // Arrivée depuis l'Historique : on affiche le jour demandé (jamais un jour futur).
@@ -64,6 +67,7 @@ export default function TodayScreen({ navigation, route }) {
   const dayMeals = useMemo(() => meals.filter((m) => toDateKey(m.loggedAt) === dateKey), [meals, dateKey]);
   const prevDayMeals = useMemo(() => meals.filter((m) => toDateKey(m.loggedAt) === prevDateKey), [meals, prevDateKey]);
   const totals = useMemo(() => dailyTotals(dayMeals), [dayMeals]);
+  const copyDays = useMemo(() => copySourceDays(meals, dateKey), [meals, dateKey]);
 
   const shiftDay = (delta) => {
     const next = addDaysToKey(dateKey, delta);
@@ -92,6 +96,16 @@ export default function TodayScreen({ navigation, route }) {
       addMeal({ ...m, id: `copy_${Date.now()}_${idx}`, loggedAt: timestampFor(dateKey) }, { silent: true });
     });
     showToast(`${source.length} aliment${source.length === 1 ? '' : 's'} copié${source.length === 1 ? '' : 's'} depuis la veille`);
+  };
+
+  // Copie tous les repas d'un autre jour vers le jour affiché.
+  const handleCopyDay = (sourceKey) => {
+    const source = meals.filter((m) => toDateKey(m.loggedAt) === sourceKey);
+    if (source.length === 0) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    copyMealsToDay(source, dateKey).forEach((m) => addMeal(m, { silent: true }));
+    setCopyOpen(false);
+    showToast(`${source.length} aliment${source.length === 1 ? '' : 's'} copié${source.length === 1 ? '' : 's'} sur ce jour`);
   };
 
   const handleSaveCombo = (slotTitle, slotMeals) => {
@@ -180,6 +194,16 @@ export default function TodayScreen({ navigation, route }) {
         <View style={styles.titleRow}>
           <Text style={[typography.largeTitle, { color: colors.label, flexShrink: 1 }]} numberOfLines={1}>{title}</Text>
           <View style={styles.headerBtns}>
+            {copyDays.length > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Copier un jour"
+                onPress={() => setCopyOpen(true)}
+                style={[styles.quickBtn, { borderColor: colors.primary }]}
+              >
+                <Ionicons name="copy-outline" size={14} color={colors.primary} />
+              </Pressable>
+            )}
             {combos.length > 0 && (
               <Pressable accessibilityRole="button" onPress={() => setCombosOpen(true)} style={[styles.quickBtn, { borderColor: colors.primary }]}>
                 <Ionicons name="bookmark-outline" size={14} color={colors.primary} />
@@ -235,6 +259,7 @@ export default function TodayScreen({ navigation, route }) {
       ) : null}
 
       <CombosModal visible={combosOpen} combos={combos} onClose={() => setCombosOpen(false)} onLog={handleLogCombo} onRemove={removeCombo} />
+      <CopyDayModal visible={copyOpen} days={copyDays} targetKey={dateKey} onClose={() => setCopyOpen(false)} onPick={handleCopyDay} />
       <QuickAddModal visible={quickOpen} defaultMealType={mealTypeForNow()} onClose={() => setQuickOpen(false)} onSubmit={handleQuickSubmit} />
 
       <MacroCalculatorModal
