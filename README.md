@@ -12,8 +12,9 @@ Projet du cours de développement mobile (React Native).
 - **Scan** : code-barres (caméra + lampe), saisie manuelle, recherche par nom, favoris et récents
 - **Fiche produit** : Nutri-Score, valeurs pour 100 g / par portion, ingrédients, portion, type de repas, impact sur la journée
 - **Création de produit** personnel (stocké localement)
-- **Historique** : 7 / 28 jours, carte de chaleur, poids et objectif, aliments les plus fréquents, répartition des macros
-- **Profil** : objectifs (calculateur Mifflin-St Jeor), rappels locaux, thème clair/sombre, export CSV, données de démonstration
+- **Historique** : 7 / 28 jours, carte de chaleur, poids et objectif, aliments les plus fréquents, répartition des macros, **graphique des macros par jour** (barres empilées protéines / glucides / lipides)
+- **Profil** : objectifs (calculateur Mifflin-St Jeor), rappels locaux, thème clair/sombre, données de démonstration
+- **Export et sauvegarde** : export CSV, **export PDF** du profil et des repas (7 jours, 30 jours ou tout), **sauvegarde / restauration JSON** des données
 - File d'attente hors-ligne : un code scanné sans réseau est récupéré automatiquement au retour de la connexion
 
 ## Technologies imposées par le cours
@@ -39,6 +40,8 @@ Scanner le QR code avec Expo Go. Au besoin : `npx expo start --tunnel`.
 npm test
 ```
 
+48 tests automatisés (9 suites) : validation, authentification, calculs nutritionnels, API, sauvegarde, graphique des macros, rapport PDF.
+
 ## Générer un APK (EAS Build)
 
 ```bash
@@ -58,7 +61,7 @@ src/components/             composants réutilisables (today/, scan/, profile/�
 src/context/                Auth, Nutrition (reducer), Thème
 src/services/               Open Food Facts, notifications
 src/hooks/                  useProductLookup, useQueueSync
-src/utils/                  validation, calculs nutritionnels
+src/utils/                  validation, calculs nutritionnels, sauvegarde (backup), graphique (macroChart), rapport PDF (pdfReport)
 src/storage/                clés de stockage, stockage sécurisé
 __tests__/                  tests Jest
 docs/                       documentation (technique, utilisateur, tests, équipe)

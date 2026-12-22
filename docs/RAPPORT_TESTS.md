@@ -1,6 +1,6 @@
 # Rapport de tests — Mizane
 
-## 1. Tests automatisés (Jest) — 31 tests, 6 suites
+## 1. Tests automatisés (Jest) — 48 tests, 9 suites
 
 | Suite | Ce qui est vérifié |
 |---|---|
@@ -10,8 +10,11 @@
 | `nutrition.test.js` | dates françaises, recalcul des portions, statistiques |
 | `macroCalculator.test.js` | calcul Mifflin-St Jeor et répartition des macros |
 | `openFoodFacts.test.js` | transformation de la réponse API (Nutri-Score, ingrédients, nom par défaut, produit incomplet) |
+| `backup.test.js` | sauvegarde relue à l'identique, exclusion de la file d'attente et des rappels, refus des textes invalides ou de mauvaise version, repas invalide qui annule tout, eau bornée, clés dangereuses ignorées |
+| `macroChart.test.js` | hauteurs des barres empilées, ligne d'objectif, jour vide, valeurs invalides |
+| `pdfReport.test.js` | échappement HTML, filtre de période, regroupement par jour, contenu du rapport, nom de produit piégé, rapport vide |
 
-Commande : `npm test`. Résultat à la livraison : **31/31 réussis**. Le bundle Android se génère sans erreur (`npx expo export --platform android`).
+Commande : `npm test`. Résultat à la livraison : **48/48 réussis**. Le bundle Android se génère sans erreur (`npx expo export --platform android`).
 
 ## 2. Tests manuels à exécuter sur téléphone (à cocher par le groupe)
 
@@ -33,6 +36,17 @@ Commande : `npm test`. Résultat à la livraison : **31/31 réussis**. Le bundle
 | 14 | Export CSV | Fichier avec sucres et sel | ☐ |
 | 15 | Supprimer le compte | Retour à la connexion, données effacées | ☐ |
 | 16 | Thème sombre | Textes lisibles, pas d'élément illisible | ☐ |
+| 17 | Profil → Sauvegarder mes données | Menu de partage avec un texte commençant par `{ "app": "mizane"` | ☐ |
+| 18 | Restaurer sans rien coller | Message « Collez d'abord le contenu… », fenêtre ouverte | ☐ |
+| 19 | Restaurer le texte « bonjour » puis `{"a":1}` | Messages d'erreur distincts, rien n'est modifié | ☐ |
+| 20 | Supprimer des repas, modifier l'objectif, puis restaurer la sauvegarde | Repas et objectif d'origine retrouvés | ☐ |
+| 21 | Restaurer dans un autre compte | Données copiées ; le compte d'origine est inchangé | ☐ |
+| 22 | Historique 7 jours : graphique Macros par jour | 7 barres empilées, lettres des jours, ligne d'objectif, légende | ☐ |
+| 23 | Historique 28 jours | Barres fines, texte « Du … au … » | ☐ |
+| 24 | Historique d'un compte sans repas | Pas d'erreur, barres plates | ☐ |
+| 25 | Profil → Exporter en PDF, période 7 jours | PDF ouvert via le partage, jours et totaux corrects | ☐ |
+| 26 | Export PDF 30 jours et Tout | Les deux périodes fonctionnent | ☐ |
+| 27 | Export PDF sans repas | Texte « Aucun repas enregistré sur cette période » | ☐ |
 
 ## 3. Limites connues
 - Les écrans n'ont pas été testés visuellement par automatisation : le tableau du §2 sert à le faire.
