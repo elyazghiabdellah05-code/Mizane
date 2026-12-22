@@ -4,6 +4,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNutrition } from '../../context/NutritionContext';
 import { validateName, validatePassword, validateConfirm } from '../../utils/validation';
+import { feedbackError, feedbackSuccess } from '../../utils/feedback';
 import { spacing, typography } from '../../theme/tokens';
 import FormField from '../FormField';
 import PrimaryButton from '../PrimaryButton';
@@ -32,11 +33,12 @@ export default function AccountSection() {
 
   const confirmName = async () => {
     const error = validateName(values.name);
-    if (error) return setErrors({ name: error });
+    if (error) { feedbackError(); return setErrors({ name: error }); }
     setBusy(true);
     const r = await updateName(values.name);
     setBusy(false);
-    if (!r.ok) return setErrors({ name: r.error });
+    if (!r.ok) { feedbackError(); return setErrors({ name: r.error }); }
+    feedbackSuccess();
     showToast('Nom modifié');
     close();
   };
@@ -47,21 +49,23 @@ export default function AccountSection() {
       next: validatePassword(values.next),
       confirm: validateConfirm(values.next, values.confirm),
     };
-    if (found.current || found.next || found.confirm) return setErrors(found);
+    if (found.current || found.next || found.confirm) { feedbackError(); return setErrors(found); }
     setBusy(true);
     const r = await changePassword({ current: values.current, next: values.next, confirm: values.confirm });
     setBusy(false);
-    if (!r.ok) return setErrors(r.field ? { [r.field]: r.error } : { form: r.error });
+    if (!r.ok) { feedbackError(); return setErrors(r.field ? { [r.field]: r.error } : { form: r.error }); }
+    feedbackSuccess();
     showToast('Mot de passe modifié');
     close();
   };
 
   const confirmDelete = async () => {
-    if (!values.password) return setErrors({ password: 'Saisissez votre mot de passe.' });
+    if (!values.password) { feedbackError(); return setErrors({ password: 'Saisissez votre mot de passe.' }); }
     setBusy(true);
     const r = await deleteAccount(values.password);
     setBusy(false);
-    if (!r.ok) return setErrors({ password: r.error });
+    if (!r.ok) { feedbackError(); return setErrors({ password: r.error }); }
+    feedbackSuccess();
     // Le compte n'existe plus : la navigation revient seule à l'écran de connexion.
   };
 

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, Keyboard, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Rect, Polyline, Circle, Line } from 'react-native-svg';
@@ -21,6 +21,8 @@ import Rule from '../components/Rule';
 import Segmented from '../components/Segmented';
 import FormField from '../components/FormField';
 import PrimaryButton from '../components/PrimaryButton';
+import Snackbar from '../components/today/Snackbar';
+import { feedbackError, feedbackSuccess } from '../utils/feedback';
 
 const BAR_AREA = 140;
 const CHART_HEIGHT = 148;
@@ -32,7 +34,7 @@ const RANGES = [
 
 export default function HistoryScreen({ navigation }) {
   const { colors } = useTheme();
-  const { meals, goal, weightLog, weightGoal, logWeight, setWeightGoal } = useNutrition();
+  const { meals, goal, weightLog, weightGoal, toast, logWeight, setWeightGoal, showToast, clearToast } = useNutrition();
 
   const [range, setRange] = useState('7');
   const [weekOffset, setWeekOffset] = useState(0); // 0 = semaine se terminant aujourd'hui
@@ -42,6 +44,12 @@ export default function HistoryScreen({ navigation }) {
   const [goalInput, setGoalInput] = useState('');
   const [goalError, setGoalError] = useState(null);
   const [editingGoal, setEditingGoal] = useState(false);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = setTimeout(() => clearToast(), 2500);
+    return () => clearTimeout(t);
+  }, [toast, clearToast]);
 
   const today = new Date();
   const endDate = useMemo(() => {
@@ -113,21 +121,24 @@ export default function HistoryScreen({ navigation }) {
   const handleLogWeight = () => {
     const err = validateWeight(weightInput);
     setWeightError(err);
-    if (err) return;
-    Keyboard.dismiss();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    logWeight(toDateKey(new Date()), Math.round(parseNumber(weightInput) * 10) / 10);
+    if (err) { feedbackError(); return; }
+    const rounded = Math.round(parseNumber(weightInput) * 10) / 10;
+    feedbackSuccess();
+    logWeight(toDateKey(new Date()), rounded);
     setWeightInput('');
+    showToast(`Poids enregistré (${rounded} kg)`);
   };
 
   const handleSaveGoal = () => {
     const err = validateWeight(goalInput);
     setGoalError(err);
-    if (err) return;
-    Keyboard.dismiss();
-    setWeightGoal(Math.round(parseNumber(goalInput) * 10) / 10);
+    if (err) { feedbackError(); return; }
+    const rounded = Math.round(parseNumber(goalInput) * 10) / 10;
+    feedbackSuccess();
+    setWeightGoal(rounded);
     setGoalInput('');
     setEditingGoal(false);
+    showToast(`Objectif de poids enregistré (${rounded} kg)`);
   };
 
   const rangeLabel =
@@ -372,6 +383,7 @@ export default function HistoryScreen({ navigation }) {
           </>
         )}
       </ScrollView>
+      {toast ? <Snackbar message={toast.message} /> : null}
       <KeyboardDoneBar />
     </SafeAreaView>
   );

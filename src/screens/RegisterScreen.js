@@ -12,6 +12,7 @@ import {
   passwordStrength,
 } from '../utils/validation';
 import FormField from '../components/FormField';
+import { feedbackError, feedbackSuccess } from '../utils/feedback';
 import PrimaryButton from '../components/PrimaryButton';
 
 function StrengthMeter({ password }) {
@@ -55,11 +56,14 @@ export default function RegisterScreen({ navigation }) {
     };
     if (Object.values(found).some(Boolean)) {
       setErrors(found);
+      feedbackError();
       return;
     }
     setLoading(true);
     const result = await register(form);
     setLoading(false);
+    if (result.ok) { feedbackSuccess(); return; }
+    feedbackError();
     if (!result.ok) {
       if (result.field && ['name', 'email', 'password', 'confirm'].includes(result.field)) {
         setErrors({ [result.field]: result.error });

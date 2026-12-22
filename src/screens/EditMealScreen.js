@@ -8,6 +8,7 @@ import { useNutrition } from '../context/NutritionContext';
 import { MEAL_TYPES } from '../constants/meals';
 import { rescaleMeal } from '../utils/mealMath';
 import { validateGrams, parseNumber } from '../utils/validation';
+import { feedbackError, feedbackSuccess } from '../utils/feedback';
 import { spacing, typography } from '../theme/tokens';
 import FormField from '../components/FormField';
 import PrimaryButton from '../components/PrimaryButton';
@@ -47,9 +48,9 @@ export default function EditMealScreen({ route, navigation }) {
   const handleSave = () => {
     const err = validateGrams(gramsInput);
     setError(err);
-    if (err) return;
+    if (err) { feedbackError(); return; }
     const grams = parseNumber(gramsInput);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    feedbackSuccess();
     updateMeal({ ...original, grams, mealType, nutrients: rescaleMeal(original, grams) });
     navigation.goBack();
   };

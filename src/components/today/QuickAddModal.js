@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { MEAL_TYPES } from '../../constants/meals';
 import { validateQuickAdd, parseNumber } from '../../utils/validation';
+import { feedbackError, feedbackSuccess } from '../../utils/feedback';
 import { spacing, typography } from '../../theme/tokens';
 import FormField from '../FormField';
 import PrimaryButton from '../PrimaryButton';
@@ -37,7 +38,8 @@ export default function QuickAddModal({ visible, defaultMealType = 'snack', onCl
   const submit = () => {
     const errs = validateQuickAdd({ name, kcal, protein });
     setErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    if (Object.keys(errs).length > 0) { feedbackError(); return; }
+    feedbackSuccess();
     onSubmit({
       name: name.trim(),
       kcal: Math.round(parseNumber(kcal)),

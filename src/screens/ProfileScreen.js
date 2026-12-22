@@ -1,21 +1,31 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Text, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { useNutrition } from '../context/NutritionContext';
 import { spacing, typography } from '../theme/tokens';
 import GoalsSection from '../components/profile/GoalsSection';
 import PreferencesSection from '../components/profile/PreferencesSection';
 import DataSection from '../components/profile/DataSection';
 import AccountSection from '../components/profile/AccountSection';
+import Snackbar from '../components/today/Snackbar';
+import KeyboardDoneBar from '../components/KeyboardDoneBar';
 
 export default function ProfileScreen({ navigation }) {
   const { colors } = useTheme();
   const { user } = useAuth();
+  const { toast, clearToast } = useNutrition();
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = setTimeout(() => clearToast(), 2500);
+    return () => clearTimeout(t);
+  }, [toast, clearToast]);
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={[typography.largeTitle, { color: colors.label }]}>Profil</Text>
         {user ? (
           <Text style={[typography.footnote, styles.sub, { color: colors.secondaryLabel }]}>
@@ -28,12 +38,14 @@ export default function ProfileScreen({ navigation }) {
         <DataSection />
         <AccountSection />
       </ScrollView>
+      {toast ? <Snackbar message={toast.message} /> : null}
+      <KeyboardDoneBar />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
+  content: { padding: spacing.md, paddingBottom: spacing.xxl + spacing.xl },
   sub: { marginBottom: spacing.sm },
 });
