@@ -6,6 +6,7 @@ import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
 import { useCameraPermission } from '../hooks/useCameraPermission';
 import { validateBarcode } from '../utils/validation';
+import { feedbackError } from '../utils/feedback';
 import { spacing, typography } from '../theme/tokens';
 import Segmented from '../components/Segmented';
 import FormField from '../components/FormField';
@@ -65,7 +66,7 @@ export default function ScanScreen({ route, navigation }) {
   const submitManual = () => {
     const error = validateBarcode(manualCode);
     setManualError(error);
-    if (error) return;
+    if (error) { feedbackError(); return; }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     openProduct(manualCode);
   };

@@ -5,6 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { spacing, typography } from '../theme/tokens';
 import { validateEmail } from '../utils/validation';
+import { feedbackError, feedbackSuccess } from '../utils/feedback';
 import FormField from '../components/FormField';
 import PrimaryButton from '../components/PrimaryButton';
 
@@ -48,13 +49,15 @@ export default function LoginScreen({ navigation }) {
     };
     if (found.email || found.password) {
       setErrors(found);
+      feedbackError();
       return;
     }
     setErrors({});
     setLoading(true);
     const result = await login({ email, password });
     setLoading(false);
-    if (result.ok) return;
+    if (result.ok) { feedbackSuccess(); return; }
+    feedbackError();
     if (result.locked) {
       setLockSec(result.retryInSec || 0);
       setErrors({ form: result.error });

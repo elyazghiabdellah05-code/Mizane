@@ -6,6 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { useTheme } from '../context/ThemeContext';
 import { useNutrition } from '../context/NutritionContext';
 import { validateProductForm, parseNumber } from '../utils/validation';
+import { feedbackError, feedbackSuccess } from '../utils/feedback';
 import { spacing, typography } from '../theme/tokens';
 import FormField from '../components/FormField';
 import PrimaryButton from '../components/PrimaryButton';
@@ -45,9 +46,9 @@ export default function CreateProductScreen({ route, navigation }) {
   const save = () => {
     const found = validateProductForm(form);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) { feedbackError(); return; }
     const code = form.barcode.trim();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    feedbackSuccess();
     saveCustomProduct({
       barcode: code,
       name: form.name.trim(),
