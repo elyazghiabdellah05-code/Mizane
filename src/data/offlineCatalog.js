@@ -1,17 +1,23 @@
 import ciqualRows from './ciqual.json';
+import swissRows from './swiss.json';
 import tmcaRows from './tmca.json';
 
 // Format compact : [id, nom, kcal, proteines, glucides, lipides, sucres, sel, fibres]
 export const OFFLINE_SOURCES = {
+  tmca: {
+    prefix: 'tmca:',
+    brand: 'TMCA (HCP / FAO)',
+    attribution: 'HCP & FAO. 2026. Table Marocaine de Composition des Aliments.',
+  },
   ciqual: {
     prefix: 'ciqual:',
     brand: 'Ciqual (ANSES)',
     attribution: 'Anses. 2025. Table de composition nutritionnelle des aliments Ciqual (Licence Ouverte 2.0).',
   },
-  tmca: {
-    prefix: 'tmca:',
-    brand: 'TMCA (HCP / FAO)',
-    attribution: 'HCP & FAO. 2026. Table Marocaine de Composition des Aliments.',
+  swiss: {
+    prefix: 'swiss:',
+    brand: 'OSAV (Suisse)',
+    attribution: 'OSAV/FSVO. 2026. Base de donn\u00e9es suisse des valeurs nutritives V 7.1.',
   },
 };
 
@@ -69,13 +75,15 @@ function buildEntry(row, sourceKey) {
 const INDEX = [
   ...(Array.isArray(tmcaRows) ? tmcaRows.map((r) => buildEntry(r, 'tmca')) : []),
   ...(Array.isArray(ciqualRows) ? ciqualRows.map((r) => buildEntry(r, 'ciqual')) : []),
+  ...(Array.isArray(swissRows) ? swissRows.map((r) => buildEntry(r, 'swiss')) : []),
 ].filter((item) => item && !item.product.incomplete);
 
 const BY_ID = new Map(INDEX.map((item) => [item.product.barcode, item.product]));
+const SOURCE_PENALTY = { tmca: 0, ciqual: 0.05, swiss: 0.1 };
 
 export function isOfflineId(barcode) {
   const id = String(barcode || '').trim().toLowerCase();
-  return id.startsWith(OFFLINE_SOURCES.ciqual.prefix) || id.startsWith(OFFLINE_SOURCES.tmca.prefix);
+  return Object.values(OFFLINE_SOURCES).some((src) => id.startsWith(src.prefix));
 }
 
 export function getOfflineProduct(barcode) {
@@ -85,8 +93,9 @@ export function getOfflineProduct(barcode) {
 
 export function getOfflineCatalogCounts() {
   return {
-    ciqual: Array.isArray(ciqualRows) ? ciqualRows.length : 0,
     tmca: Array.isArray(tmcaRows) ? tmcaRows.length : 0,
+    ciqual: Array.isArray(ciqualRows) ? ciqualRows.length : 0,
+    swiss: Array.isArray(swissRows) ? swissRows.length : 0,
     total: INDEX.length,
   };
 }
@@ -114,10 +123,9 @@ export function searchOfflineCatalog(query, limit = 15) {
     else if (item.words.some((w) => w.startsWith(tokens[0]))) score = 2;
     else score = 3;
 
-    // Priorite legere aux plats locaux TMCA quand le score est identique
-    const sourcePenalty = item.source === 'tmca' ? 0 : 0.1;
+    const penalty = SOURCE_PENALTY[item.source] ?? 0.2;
     scored.push({
-      score: score + sourcePenalty,
+      score: score + penalty,
       len: item.norm.length,
       product: item.product,
     });

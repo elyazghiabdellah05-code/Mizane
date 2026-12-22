@@ -122,7 +122,9 @@ export default function SearchPanel({ onSelect, onCreate }) {
     onSelect(p);
   };
 
-  const hasCiqual = results.some((p) => String(p.barcode || '').startsWith(OFFLINE_SOURCES.ciqual.prefix));
+  const activeAttributions = Object.values(OFFLINE_SOURCES)
+    .filter((src) => results.some((p) => String(p.barcode || '').startsWith(src.prefix)))
+    .map((src) => src.attribution);
 
   return (
     <View>
@@ -150,9 +152,9 @@ export default function SearchPanel({ onSelect, onCreate }) {
       {results.map((p) => (
         <ProductListRow key={p.barcode} product={p} favorite={favorites.includes(p.barcode)} onPress={select} />
       ))}
-      {hasCiqual ? (
+      {activeAttributions.length > 0 ? (
         <Text style={[typography.footnote, styles.attribution, { color: colors.secondaryLabel }]}>
-          {OFFLINE_SOURCES.ciqual.attribution}
+          {activeAttributions.join(' ')}
         </Text>
       ) : null}
       {searched && !searching && !error && results.length === 0 ? (
