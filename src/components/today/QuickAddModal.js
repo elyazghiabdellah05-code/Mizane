@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Modal, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Modal, Pressable, ScrollView, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { MEAL_TYPES } from '../../constants/meals';
@@ -51,7 +51,7 @@ export default function QuickAddModal({ visible, defaultMealType = 'snack', onCl
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={[styles.card, { backgroundColor: colors.background }]}>
           <View style={styles.header}>
             <Text style={[typography.title, { color: colors.label }]}>Ajout rapide</Text>
@@ -60,6 +60,7 @@ export default function QuickAddModal({ visible, defaultMealType = 'snack', onCl
             </Pressable>
           </View>
           <Rule weight="thick" style={{ marginBottom: spacing.md }} />
+          <ScrollView bounces={false} keyboardShouldPersistTaps="handled">
           <FormField label="Nom de l’aliment" value={name} onChangeText={setName} placeholder="ex. Pomme, pâtes maison" error={errors.name} />
           <View style={styles.twoCol}>
             <FormField style={styles.col} label="Calories (kcal)" value={kcal} onChangeText={setKcal} keyboardType="number-pad" placeholder="250" error={errors.kcal} />
@@ -67,16 +68,17 @@ export default function QuickAddModal({ visible, defaultMealType = 'snack', onCl
           </View>
           <Segmented options={OPTIONS} value={mealType} onChange={setMealType} />
           <PrimaryButton title="Ajouter au journal" onPress={submit} style={{ marginTop: spacing.md }} />
+          </ScrollView>
         </View>
         <KeyboardDoneBar />
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
-  card: { padding: spacing.md, paddingBottom: spacing.xl },
+  card: { padding: spacing.md, paddingBottom: spacing.xl, flexShrink: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   iconBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   twoCol: { flexDirection: 'row', gap: spacing.md },

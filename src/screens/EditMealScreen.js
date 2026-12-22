@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { View, Text, ScrollView, Pressable, Alert, Platform, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Pressable, Alert, Platform, StyleSheet, KeyboardAvoidingView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -84,6 +84,7 @@ export default function EditMealScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <Text style={[typography.title, { color: colors.label, flex: 1 }]}>Modifier le repas</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={() => navigation.goBack()} style={styles.iconBtn}>
@@ -138,6 +139,7 @@ export default function EditMealScreen({ route, navigation }) {
         <PrimaryButton title="Supprimer ce repas" variant="danger" onPress={handleDelete} style={{ marginTop: spacing.sm }} />
       </ScrollView>
       <KeyboardDoneBar />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

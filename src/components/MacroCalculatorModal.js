@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, Pressable, ScrollView, Modal, Keyboard, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, Modal, Keyboard, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -96,6 +96,7 @@ export default function MacroCalculatorModal({ visible, onClose, onApply }) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
           <Text style={[typography.headline, { color: colors.label }]}>Calculateur de macros</Text>
           <Pressable
@@ -161,6 +162,7 @@ export default function MacroCalculatorModal({ visible, onClose, onApply }) {
           <PrimaryButton title="Appliquer à mes objectifs" onPress={apply} disabled={invalid} style={styles.apply} />
         </ScrollView>
         <KeyboardDoneBar />
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );
