@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import { useNutrition } from '../context/NutritionContext';
 import { fetchProductByBarcode } from '../services/openFoodFacts';
+import { getOfflineProduct, isOfflineId } from '../data/offlineCatalog';
 
 export function useProductLookup(barcode) {
   const { products, cacheProduct, queueLookup } = useNutrition();
@@ -20,6 +21,20 @@ export function useProductLookup(barcode) {
     const clean = String(barcode || '').trim();
     if (!clean) {
       setState({ product: null, status: 'idle', reason: null });
+      return undefined;
+    }
+
+    const offlineItem = getOfflineProduct(clean);
+    if (offlineItem) {
+      setState({
+        product: offlineItem,
+        status: offlineItem.incomplete ? 'error' : 'success',
+        reason: offlineItem.incomplete ? 'INCOMPLETE' : null,
+      });
+      return undefined;
+    }
+    if (isOfflineId(clean)) {
+      setState({ product: null, status: 'error', reason: 'NOT_FOUND' });
       return undefined;
     }
 
