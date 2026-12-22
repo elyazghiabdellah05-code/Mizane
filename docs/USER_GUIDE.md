@@ -8,7 +8,9 @@
 ## Aujourd'hui
 - Anneau/chiffre des calories restantes, macros, limites sucre et sel.
 - Quatre sections de repas : bouton **Ajouter** pour scanner directement dans la bonne section ; touchez un repas pour le modifier.
-- Eau : boutons +/−. Ajout rapide et combos pour les repas fréquents.
+- Eau : boutons +/−. Ajout rapide (nom, calories, et protéines / glucides / lipides si vous les connaissez) et combos pour les repas fréquents.
+- Glissez un repas pour le supprimer : une confirmation est demandée.
+- **Corps 3D** : la silhouette change de couleur selon vos objectifs du jour (vert : atteint, orange : en progression, neutre : apport faible, rouge : limite dépassée). Choisissez les couches à afficher (peau, nerfs, muscles, organes, os) et simulez un apport de protéines ou d'eau pour voir l'effet, sans rien enregistrer.
 - Flèches pour changer de jour (pas de jours futurs).
 
 ### Copier un jour
@@ -16,7 +18,7 @@ Si des repas existent dans les 14 jours précédents, un bouton à icône de cop
 
 ## Scanner un produit
 1. Onglet **Scan** : visez le code-barres (lampe disponible).
-2. Pas de caméra ? Saisissez le code (8 à 14 chiffres) ou cherchez par nom.
+2. Pas de caméra ? Saisissez le code (8 à 14 chiffres) ou cherchez par nom. La recherche fonctionne aussi **sans réseau** grâce au catalogue intégré (aliments et plats marocains, Ciqual, base suisse) : tapez par exemple « tajine » ou « harira », les accents sont facultatifs. Pour ces aliments, choisissez une portion usuelle (verre, cuillère, part…) ou des grammes.
 3. Sous le champ : vos **favoris et récents** en un tap.
 4. Sur la **fiche produit** : choisissez la portion et le repas, puis **Ajouter à mon journal**.
 5. Produit introuvable ou incomplet : **Créer ce produit** (il restera sur votre téléphone).

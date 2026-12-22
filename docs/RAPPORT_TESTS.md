@@ -1,6 +1,6 @@
 # Rapport de tests — Mizane
 
-## 1. Tests automatisés (Jest) — 57 tests, 11 suites
+## 1. Tests automatisés (Jest) — 85 tests, 18 suites
 
 | Suite | Ce qui est vérifié |
 |---|---|
@@ -15,8 +15,15 @@
 | `about.test.js` | mention ODbL, équipe et encadrante renseignées, liens en https, version de l'application |
 | `copyMeals.test.js` | jours sources (avant le jour cible, 14 jours max), libellé « Hier », nouveaux identifiants, heure d'origine conservée, repas d'origine intacts |
 | `pdfReport.test.js` | échappement HTML, filtre de période, regroupement par jour, contenu du rapport, nom de produit piégé, rapport vide |
+| `offlineCatalog.test.js` | normalisation (accents, ligatures, apostrophes), classement des résultats, reconnaissance des sources, ligne 621 de la base suisse avec fibres et 55 plats marocains, alias en darija, filtre par source, longueur minimale et limite |
+| `portions.test.js` | unités ménagères marocaines, unités contextuelles sans doublons, mise à l'échelle des valeurs (fibres comprises), combos |
+| `useProductLookup.test.js` | recherche locale (vide, catalogue, identifiant inconnu, cache), recherche distante (file d'attente hors ligne, mise en cache, « introuvable ») |
+| `NutritionContext.test.js` | plafond du cache en conservant produits personnels et favoris, vidage du cache, suppression d'un produit, recherches récentes, combos, eau bornée de 0 à 12 |
+| `exportCsv.test.js` | neutralisation des formules, guillemets et retours à la ligne, en-tête et colonne des fibres |
+| `microsAndStreak.test.js` | cumul sucres / sel / fibres avec filtre de date, série de jours consécutifs |
+| `bodyImpact3D.test.js` | couleur des zones de la vue 3D selon le pourcentage de l'objectif ou de la limite |
 
-Commande : `npm test`. Résultat à la livraison : **57/57 réussis**. Le bundle Android se génère sans erreur (`npx expo export --platform android`).
+Commande : `npm test`. Résultat à la livraison : **85/85 réussis**. Le bundle Android se génère sans erreur (`npx expo export --platform android`).
 
 ## 2. Tests manuels à exécuter sur téléphone (à cocher par le groupe)
 
@@ -49,13 +56,20 @@ Commande : `npm test`. Résultat à la livraison : **57/57 réussis**. Le bundle
 | 25 | Profil → Exporter en PDF, période 7 jours | PDF ouvert via le partage, jours et totaux corrects | ☐ |
 | 26 | Export PDF 30 jours et Tout | Les deux périodes fonctionnent | ☐ |
 | 27 | Export PDF sans repas | Texte « Aucun repas enregistré sur cette période » | ☐ |
-| 28 | Profil, tout en bas : À propos de Mizane | Version 1.0.0, 3 noms, encadrante, mention ODbL | ☐ |
+| 28 | Profil, tout en bas : À propos de Mizane | Version 1.1.0, 3 noms, encadrante, mention ODbL | ☐ |
 | 29 | Liens de la fenêtre À propos | Open Food Facts et ODbL s'ouvrent dans le navigateur | ☐ |
 | 30 | Aujourd'hui avec des repas dans les jours précédents | Bouton de copie visible à côté de Combos | ☐ |
 | 31 | Copier un jour depuis la liste | Tous ses repas ajoutés au jour affiché, message de confirmation, totaux mis à jour | ☐ |
 | 32 | Copier un jour sur un jour passé (flèche) | Repas ajoutés à ce jour-là, à l'heure d'origine | ☐ |
 | 33 | Compte sans repas | Bouton de copie absent, pas d'erreur | ☐ |
 | 34 | Version web : ouvrir Aujourd'hui | Plus d'erreur « bouton dans un bouton » dans le terminal | ☐ |
+| 35 | Scan → recherche « tajine » en mode avion | Résultats du catalogue local, sans erreur réseau | ☐ |
+| 36 | Rechercher « harira » puis « Harira » avec ou sans accent | Mêmes résultats | ☐ |
+| 37 | Ajouter un plat marocain avec une portion usuelle | Valeurs recalculées selon la portion, repas ajouté | ☐ |
+| 38 | Ajout rapide avec protéines, glucides et lipides | Repas créé, macros comptées dans les totaux | ☐ |
+| 39 | Glisser un repas vers la gauche | Confirmation avant suppression ; annuler le conserve | ☐ |
+| 40 | Aujourd'hui : corps 3D, changer de couche et simuler des protéines | Couleurs de la zone mises à jour, rien d'enregistré | ☐ |
+| 41 | Corps 3D sur un appareil sans WebGL | Repli SVG affiché, pas de plantage | ☐ |
 
 ## 3. Limites connues
 - Les écrans n'ont pas été testés visuellement par automatisation : le tableau du §2 sert à le faire.

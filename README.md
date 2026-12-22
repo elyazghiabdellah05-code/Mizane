@@ -8,8 +8,9 @@ Projet du cours de développement mobile (React Native).
 
 - Compte local (inscription, connexion, mot de passe salé + haché, verrouillage après 5 échecs, suppression du compte)
 - Introduction en 3 pages (une seule fois, revoir depuis le Profil)
-- **Aujourd'hui** : calories et macros du jour, repas par section (petit-déjeuner, déjeuner, dîner, collation), eau, ajout rapide, combos, navigation entre les jours, **copie d'un jour entier** vers le jour affiché
+- **Aujourd'hui** : calories et macros du jour, repas par section (petit-déjeuner, déjeuner, dîner, collation), eau, ajout rapide (nom, calories, macros facultatives), combos, navigation entre les jours, **copie d'un jour entier** vers le jour affiché, suppression d'un repas par glissement avec confirmation, **vue 3D du corps** (couches peau / nerfs / muscles / organes / os) colorée selon l'avancement des objectifs
 - **Scan** : code-barres (caméra + lampe), saisie manuelle, recherche par nom, favoris et récents
+- **Catalogue hors ligne** : recherche dans des tables locales (TMCA marocaine, plats marocains, Ciqual, base suisse V7.1), tolérante aux accents et aux variantes d'écriture, avec portions usuelles (verre, cuillère, part…)
 - **Fiche produit** : Nutri-Score, valeurs pour 100 g / par portion, ingrédients, portion, type de repas, impact sur la journée
 - **Création de produit** personnel (stocké localement)
 - **Historique** : 7 / 28 jours, carte de chaleur, poids et objectif, aliments les plus fréquents, répartition des macros, **graphique des macros par jour** (barres empilées protéines / glucides / lipides)
@@ -41,7 +42,7 @@ Scanner le QR code avec Expo Go. Au besoin : `npx expo start --tunnel`.
 npm test
 ```
 
-57 tests automatisés (11 suites) : validation, authentification, calculs nutritionnels, API, sauvegarde, graphique des macros, rapport PDF, écran À propos, copie de repas.
+85 tests automatisés (18 suites) : validation, authentification, calculs nutritionnels, API, sauvegarde, graphique des macros, rapport PDF, écran À propos, copie de repas, catalogue hors ligne, portions, recherche produit, état global, export CSV, micronutriments et série de jours, couleurs de la vue 3D.
 
 ## Générer un APK (EAS Build)
 

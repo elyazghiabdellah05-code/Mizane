@@ -14,6 +14,8 @@
 | Réseau | NetInfo (détection hors-ligne, file d'attente) |
 | Notifications | expo-notifications (rappels locaux quotidiens) |
 | Graphiques | react-native-svg |
+| Vue 3D | react-native-webview : scène three.js empaquetée (`body3d/scene.js` → `src/components/today/body3d/sceneSource.js`), version web dédiée (`Body3DViewer.web.js`) |
+| PDF / partage | expo-print, expo-sharing |
 | Tests | Jest + jest-expo + Testing Library |
 
 ## 2. Navigation
@@ -88,6 +90,18 @@ Les textes, noms et liens sont dans `src/constants/about.js` ; la version est lu
 `buildReportHtml` construit une page HTML (profil, objectifs, poids, résumé, un tableau par jour) à partir des repas de la période (`selectMeals`, `groupByDay`). Tout texte venant des produits est passé par `escapeHtml`. `expo-print` convertit le HTML en PDF (`printToFileAsync`) et `expo-sharing` ouvre le partage.
 
 Objectifs (Mifflin-St Jeor) : `BMR = 10·poids + 6,25·taille − 5·âge + 5 (homme) / −161 (femme)`, multiplié par le niveau d'activité, ajusté selon l'objectif (perte/maintien/prise), puis réparti en macros selon le plan choisi.
+
+### Catalogue hors ligne (`src/data/offlineCatalog.js`)
+Quatre tables locales JSON au format compact `[id, nom, kcal, protéines, glucides, lipides, sucres, sel, fibres]` : `tmca` (Table marocaine de composition des aliments, HCP / FAO), `ma` (55 plats marocains, valeurs estimées), `ciqual` (Anses, Licence Ouverte 2.0) et `swiss` (OSAV, base V 7.1). Chaque identifiant porte un préfixe (`tmca:`, `ma:`, `ciqual:`, `swiss:`) qui permet de retrouver la source et son attribution. `normalizeSearchText` ignore accents, ligatures et apostrophes ; `scoreSearchText` classe d'abord les correspondances exactes puis par préfixe, gère les pluriels et bloque le bruit des sous-chaînes courtes ; des alias en darija et des variantes d'orthographe sont reconnus. `searchOfflineCatalog` impose une longueur minimale, une limite de résultats et accepte les mots dans le désordre ; on peut filtrer par source. Le script `scripts/import-ciqual.ps1` régénère la table Ciqual.
+
+### Portions (`src/utils/portions.js`)
+Propose des unités usuelles selon l'aliment (unités ménagères marocaines pour les plats `ma:*`, unités contextuelles pour les aliments génériques), met à l'échelle les valeurs nutritionnelles (`scaleNutriments`, fibres comprises quand elles existent) et les combos (`scaleComboItems`, `comboTotals`).
+
+### Recherche de produit (`src/hooks/useProductLookup.js`)
+La recherche suit l'ordre : cache et catalogue local d'abord (`resolveLocalLookup`), puis Open Food Facts (`resolveRemoteLookup`). Hors ligne ou en cas d'échec réseau, le code est mis en file d'attente ; un produit trouvé (même incomplet) est mis en cache, et « introuvable » est transmis tel quel.
+
+### Vue 3D du corps (`src/components/today/BodyImpact3D.js`)
+Sur l'écran Aujourd'hui, une silhouette 3D (WebView sur mobile, rendu dédié sur le web) a cinq couches affichables (peau, nerfs, muscles, organes, os). `getZoneColor(ratio, colors, isLimit)` colore chaque zone : vert à 85 % de l'objectif ou plus, orange de 45 % à 84 %, neutre en dessous de 45 %, rouge au-delà de 105 % pour une limite. On peut simuler un apport supplémentaire de protéines ou d'eau sans l'enregistrer. Si la 3D ne peut pas s'afficher, un repli en SVG prend le relais.
 
 ## 8. Thème
 
