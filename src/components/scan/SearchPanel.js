@@ -4,11 +4,17 @@ import { useTheme } from '../../context/ThemeContext';
 import { useNutrition } from '../../context/NutritionContext';
 import { searchProductsByName } from '../../services/openFoodFacts';
 import { searchUsdaFoods, isUsdaConfigured } from '../../services/usdaFoodData';
-import { searchOfflineCatalog, isOfflineId, OFFLINE_SOURCES } from '../../data/offlineCatalog';
+import {
+  searchOfflineCatalog,
+  scoreSearchText,
+  isOfflineId,
+  OFFLINE_SOURCES,
+} from '../../data/offlineCatalog';
 import { spacing, typography } from '../../theme/tokens';
 import FormField from '../FormField';
 import PrimaryButton from '../PrimaryButton';
 import ProductListRow from './ProductListRow';
+import QuickAccessList from './QuickAccessList';
 
 function mergeUnique(base, extra) {
   const seen = new Set(base.map((p) => p.barcode));
@@ -36,10 +42,17 @@ export default function SearchPanel({ onSelect, onCreate }) {
   productsRef.current = products;
 
   const getLocalResults = useCallback((q) => {
-    const qLower = q.toLowerCase();
-    const cached = Object.values(productsRef.current).filter(
-      (p) => p && !p.incomplete && p.name.toLowerCase().includes(qLower)
-    );
+    const cachedScored = [];
+    Object.values(productsRef.current).forEach((p) => {
+      if (!p || p.incomplete || !p.name) return;
+      const haystack = p.brand ? `${p.name} ${p.brand}` : p.name;
+      const score = scoreSearchText(haystack, q);
+      if (score === null) return;
+      cachedScored.push({ score, len: p.name.length, product: p });
+    });
+    cachedScored.sort((a, b) => (a.score !== b.score ? a.score - b.score : a.len - b.len));
+
+    const cached = cachedScored.map((item) => item.product);
     const offline = searchOfflineCatalog(q, 15);
     return mergeUnique(cached, offline);
   }, []);
@@ -92,7 +105,7 @@ export default function SearchPanel({ onSelect, onCreate }) {
     setError(remoteError);
   }, [getLocalResults]);
 
-  // Resultats locaux instantanes (cache + CIQUAL / TMCA)
+  // Resultats locaux instantanes (cache + TMCA / Cuisine marocaine / CIQUAL / OSAV)
   useEffect(() => {
     const q = String(query || '').trim();
     if (q.length < 2) {
@@ -122,6 +135,7 @@ export default function SearchPanel({ onSelect, onCreate }) {
     onSelect(p);
   };
 
+  const trimmed = query.trim();
   const activeAttributions = Object.values(OFFLINE_SOURCES)
     .filter((src) => results.some((p) => String(p.barcode || '').startsWith(src.prefix)))
     .map((src) => src.attribution);
@@ -132,7 +146,7 @@ export default function SearchPanel({ onSelect, onCreate }) {
         label="Rechercher un produit"
         value={query}
         onChangeText={setQuery}
-        placeholder="Ex. : lait d'avoine, poulet, pomme"
+        placeholder="Ex. : harira, poulet, yaourt"
         returnKeyType="search"
         onSubmitEditing={() => {
           Keyboard.dismiss();
@@ -140,13 +154,14 @@ export default function SearchPanel({ onSelect, onCreate }) {
         }}
         autoCorrect={false}
       />
+      {trimmed.length < 2 ? <QuickAccessList onSelect={select} /> : null}
       {searching ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} /> : null}
       {error ? (
         <View style={{ marginBottom: spacing.xs }}>
           <Text style={[typography.footnote, { color: colors.overGoal }]}>
-            {results.length > 0 ? `${error} R\u00e9sultats hors ligne affich\u00e9s.` : `${error} V\u00e9rifiez votre connexion.`}
+            {results.length > 0 ? `${error} Résultats hors ligne affichés.` : `${error} Vérifiez votre connexion.`}
           </Text>
-          <PrimaryButton title={'R\u00e9essayer'} variant="outline" onPress={() => runRemote(query)} style={{ marginTop: spacing.sm }} />
+          <PrimaryButton title="Réessayer" variant="outline" onPress={() => runRemote(query)} style={{ marginTop: spacing.sm }} />
         </View>
       ) : null}
       {results.map((p) => (
@@ -160,9 +175,14 @@ export default function SearchPanel({ onSelect, onCreate }) {
       {searched && !searching && !error && results.length === 0 ? (
         <View>
           <Text style={[typography.body, { color: colors.secondaryLabel }]}>
-            {'Aucun produit trouv\u00e9 pour \u00ab '}{query.trim()}{' \u00bb.'}
+            {`Aucun produit trouvé pour « ${trimmed} ».`}
           </Text>
-          <PrimaryButton title={'Cr\u00e9er ce produit'} variant="outline" onPress={onCreate} style={{ marginTop: spacing.sm }} />
+          <PrimaryButton
+            title="Créer ce produit"
+            variant="outline"
+            onPress={() => onCreate?.(trimmed)}
+            style={{ marginTop: spacing.sm }}
+          />
         </View>
       ) : null}
     </View>

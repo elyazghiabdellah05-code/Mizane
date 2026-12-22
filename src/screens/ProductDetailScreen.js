@@ -6,8 +6,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useNutrition } from '../context/NutritionContext';
 import { useProductLookup } from '../hooks/useProductLookup';
+import { OFFLINE_SOURCES } from '../data/offlineCatalog';
 import { MEAL_TYPES, mealTypeForNow } from '../constants/meals';
 import { scaleNutriments, dailyTotals, toDateKey } from '../utils/nutrition';
+import { getPortionPresets } from '../utils/portions';
 import { validateGrams, parseNumber } from '../utils/validation';
 import { spacing, typography } from '../theme/tokens';
 import ProductAvatar from '../components/ProductAvatar';
@@ -50,6 +52,7 @@ export default function ProductDetailScreen({ route, navigation }) {
   const gramsError = validateGrams(grams);
   const g = gramsError ? 0 : parseNumber(grams);
   const result = useMemo(() => (product ? scaleNutriments(product.nutriments, g) : null), [product, g]);
+  const presets = useMemo(() => (product ? getPortionPresets(product) : []), [product]);
   const today = useMemo(() => dailyTotals(meals, toDateKey()), [meals]);
 
   const goBack = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('ScanMain'));
@@ -109,9 +112,12 @@ export default function ProductDetailScreen({ route, navigation }) {
     row('Glucides', n.carbs, portion.carbs, 'g'),
     row('dont sucres', n.sugar, portion.sugar, 'g'),
     row('Lipides', n.fat, portion.fat, 'g'),
+    ...(Number(n.fiber) > 0 ? [row('Fibres', n.fiber, portion.fiber ?? 0, 'g')] : []),
     row('Sel', n.salt, portion.salt, 'g'),
   ];
-  const presets = [...new Set([50, 100, 150, 200, Math.round(product.servingQuantity || 100)])].sort((a, b) => a - b);
+  const sourceMeta = Object.values(OFFLINE_SOURCES).find((src) =>
+    String(product.barcode || '').startsWith(src.prefix)
+  );
   const step = (d) => {
     const next = Math.max(1, Math.min(5000, Math.round((gramsError ? 100 : g) + d)));
     setGrams(String(next));
@@ -224,6 +230,12 @@ export default function ProductDetailScreen({ route, navigation }) {
           </View>
         ))}
 
+        {sourceMeta ? (
+          <Text style={[typography.footnote, { color: colors.secondaryLabel, marginTop: spacing.sm }]}>
+            {sourceMeta.attribution}
+          </Text>
+        ) : null}
+
         {product.ingredients ? (
           <>
             <Text style={[typography.headline, styles.section, { color: colors.label }]}>Ingrédients</Text>
@@ -253,16 +265,16 @@ export default function ProductDetailScreen({ route, navigation }) {
             </View>
             <View style={styles.presets}>
               {presets.map((p) => {
-                const active = g === p;
+                const active = g === p.grams;
                 return (
                   <Pressable
-                    key={p}
+                    key={`${p.grams}-${p.label}`}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
-                    onPress={() => setGrams(String(p))}
+                    onPress={() => setGrams(String(p.grams))}
                     style={[styles.chip, { borderColor: colors.fieldBorder }, active && { backgroundColor: colors.primary, borderColor: colors.primary }]}
                   >
-                    <Text style={[typography.footnote, { color: active ? colors.onPrimary : colors.label }]}>{p} g</Text>
+                    <Text style={[typography.footnote, { color: active ? colors.onPrimary : colors.label }]}>{p.label}</Text>
                   </Pressable>
                 );
               })}

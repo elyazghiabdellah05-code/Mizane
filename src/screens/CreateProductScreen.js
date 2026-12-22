@@ -15,7 +15,18 @@ import KeyboardDoneBar from '../components/KeyboardDoneBar';
 const str = (v) => (v === undefined || v === null || v === 0 ? '' : String(v));
 const num = (v) => (String(v ?? '').trim() === '' ? 0 : parseNumber(v));
 
-function initialForm(existing, barcode) {
+function generateInternalBarcode() {
+  // Préfixe interne GS1 « 200 » + 9 chiffres + clé de contrôle EAN-13 valide.
+  const body = `200${String(Date.now()).slice(-9).padStart(9, '0')}`;
+  let sum = 0;
+  for (let i = 0; i < 12; i += 1) {
+    sum += Number(body[i]) * (i % 2 === 0 ? 1 : 3);
+  }
+  const check = (10 - (sum % 10)) % 10;
+  return `${body}${check}`;
+}
+
+function initialForm(existing, barcode, initialName) {
   if (existing) {
     const n = existing.nutriments || {};
     return {
@@ -26,21 +37,32 @@ function initialForm(existing, barcode) {
       kcal: str(n.kcal), protein: str(n.protein), carbs: str(n.carbs), sugar: str(n.sugar), fat: str(n.fat), salt: str(n.salt),
     };
   }
-  return { name: '', brand: '', barcode: barcode || '', servingQuantity: '100', kcal: '', protein: '', carbs: '', sugar: '', fat: '', salt: '' };
+  return {
+    name: initialName ? String(initialName).trim() : '',
+    brand: '',
+    barcode: barcode || '',
+    servingQuantity: '100',
+    kcal: '', protein: '', carbs: '', sugar: '', fat: '', salt: '',
+  };
 }
 
 export default function CreateProductScreen({ route, navigation }) {
   const { colors } = useTheme();
   const { products, saveCustomProduct } = useNutrition();
-  const { barcode, mealType, editBarcode } = route.params || {};
+  const { barcode, mealType, editBarcode, initialName } = route.params || {};
   const existing = products[editBarcode || barcode];
   const editing = Boolean(editBarcode);
 
-  const [form, setForm] = useState(() => initialForm(existing, barcode));
+  const [form, setForm] = useState(() => initialForm(existing, barcode, initialName));
   const [errors, setErrors] = useState({});
   const set = (key) => (value) => {
     setForm((f) => ({ ...f, [key]: value }));
     if (errors[key] || errors.macros) setErrors((e) => ({ ...e, [key]: undefined, macros: undefined }));
+  };
+
+  const handleGenerateBarcode = () => {
+    Haptics.selectionAsync();
+    set('barcode')(generateInternalBarcode());
   };
 
   const save = () => {
@@ -90,7 +112,22 @@ export default function CreateProductScreen({ route, navigation }) {
         {field('barcode', 'Code-barres', {
           keyboardType: 'number-pad', maxLength: 14, editable: !editing,
           onChangeText: (t) => set('barcode')(t.replace(/\D/g, '')),
+          style: !editing && !form.barcode ? { marginBottom: spacing.xs } : undefined,
         })}
+        {!editing && !form.barcode ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Générer un code-barres interne"
+            onPress={handleGenerateBarcode}
+            hitSlop={6}
+            style={styles.genBtn}
+          >
+            <Ionicons name="barcode-outline" size={16} color={colors.primary} />
+            <Text style={[typography.footnote, { color: colors.primary, fontWeight: '600' }]}>
+              Pas de code-barres ? Générer un code interne
+            </Text>
+          </Pressable>
+        ) : null}
         {field('servingQuantity', 'Portion (g)', numeric)}
 
         <Text style={[typography.headline, styles.section, { color: colors.label }]}>Pour 100 g</Text>
@@ -116,4 +153,11 @@ const styles = StyleSheet.create({
   back: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
   section: { marginTop: spacing.md, marginBottom: spacing.sm },
+  genBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+    minHeight: 32,
+  },
 });

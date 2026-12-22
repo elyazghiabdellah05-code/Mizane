@@ -5,6 +5,7 @@ import { toDateKey } from '../utils/nutrition';
 import { KEYS } from '../storage/keys';
 
 export const DEFAULT_GOAL = { kcal: 2000, protein: 120, carbs: 220, fat: 65 };
+const MAX_CACHED_PRODUCTS = 150;
 
 const initialState = {
   goal: DEFAULT_GOAL,
@@ -20,6 +21,27 @@ const initialState = {
   onboarded: true,
   toast: null,
 };
+
+function cacheWithLimit(products, product, favorites) {
+  const next = { ...products };
+  // Supprime puis réinsère la clé pour refléter la récence d'accès.
+  delete next[product.barcode];
+  next[product.barcode] = product;
+
+  const favSet = new Set(favorites);
+  const evictable = Object.keys(next).filter((k) => {
+    const item = next[k];
+    return item && !item.custom && !favSet.has(k);
+  });
+
+  if (evictable.length > MAX_CACHED_PRODUCTS) {
+    const overflow = evictable.length - MAX_CACHED_PRODUCTS;
+    for (let i = 0; i < overflow; i += 1) {
+      delete next[evictable[i]];
+    }
+  }
+  return next;
+}
 
 function buildDemoMeals() {
   const templates = [
@@ -146,7 +168,7 @@ function nutritionReducer(state, action) {
     case 'CACHE_PRODUCT':
       return {
         ...state,
-        products: { ...state.products, [action.product.barcode]: action.product },
+        products: cacheWithLimit(state.products, action.product, state.favorites),
       };
     case 'CLEAR_CACHE': {
       // Les produits créés par l'utilisateur ne sont jamais effacés avec le cache.
@@ -264,12 +286,40 @@ export function NutritionProvider({ children }) {
     };
   }, [storageKey]);
 
+  const persistable = useMemo(
+    () => ({
+      goal: state.goal,
+      meals: state.meals,
+      products: state.products,
+      pendingLookups: state.pendingLookups,
+      waterByDate: state.waterByDate,
+      favorites: state.favorites,
+      weightLog: state.weightLog,
+      combos: state.combos,
+      weightGoal: state.weightGoal,
+      reminders: state.reminders,
+      onboarded: state.onboarded,
+    }),
+    [
+      state.goal,
+      state.meals,
+      state.products,
+      state.pendingLookups,
+      state.waterByDate,
+      state.favorites,
+      state.weightLog,
+      state.combos,
+      state.weightGoal,
+      state.reminders,
+      state.onboarded,
+    ]
+  );
+
   useEffect(() => {
     if (storageKey && hydratedForUser.current === storageKey) {
-      const { toast, ...persistable } = state;
       set(storageKey, persistable);
     }
-  }, [storageKey, state]);
+  }, [storageKey, persistable]);
 
   const setGoal = useCallback((goal) => dispatch({ type: 'SET_GOAL', goal }), []);
   const addMeal = useCallback((meal, opts = {}) => dispatch({ type: 'ADD_MEAL', meal, silent: Boolean(opts.silent) }), []);

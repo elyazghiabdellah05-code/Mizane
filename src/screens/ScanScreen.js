@@ -121,7 +121,7 @@ export default function ScanScreen({ route, navigation }) {
         ) : (
           <SearchPanel
             onSelect={(p) => openProduct(p.barcode)}
-            onCreate={() => navigation.navigate('CreateProduct', { mealType })}
+            onCreate={(initialName) => navigation.navigate('CreateProduct', { mealType, initialName })}
           />
         )}
       </ScrollView>
