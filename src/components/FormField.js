@@ -26,6 +26,8 @@ export default function FormField({ label, error, secure = false, inputRef, styl
           style={[typography.body, styles.input, { color: colors.label }]}
           placeholderTextColor={colors.secondaryLabel}
           secureTextEntry={secure && !visible}
+          autoCorrect={secure ? false : undefined}
+          spellCheck={secure ? false : undefined}
           accessibilityLabel={label}
           {...inputProps}
         />

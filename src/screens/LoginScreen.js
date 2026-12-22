@@ -102,6 +102,7 @@ export default function LoginScreen({ navigation }) {
             autoCorrect={false}
             keyboardType="email-address"
             autoComplete="email"
+            textContentType="emailAddress"
             returnKeyType="next"
             onSubmitEditing={() => passwordRef.current?.focus()}
           />
@@ -115,6 +116,8 @@ export default function LoginScreen({ navigation }) {
             error={errors.password}
             secure
             inputRef={passwordRef}
+            autoComplete="current-password"
+            textContentType="password"
             autoCapitalize="none"
             returnKeyType="done"
             onSubmitEditing={submit}

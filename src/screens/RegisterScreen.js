@@ -94,6 +94,7 @@ export default function RegisterScreen({ navigation }) {
             error={errors.name}
             autoCapitalize="words"
             autoComplete="name"
+            textContentType="name"
             returnKeyType="next"
             onSubmitEditing={() => emailRef.current?.focus()}
           />
@@ -107,6 +108,7 @@ export default function RegisterScreen({ navigation }) {
             autoCorrect={false}
             keyboardType="email-address"
             autoComplete="email"
+            textContentType="emailAddress"
             returnKeyType="next"
             onSubmitEditing={() => passwordRef.current?.focus()}
           />
@@ -118,6 +120,8 @@ export default function RegisterScreen({ navigation }) {
             hint="8 caractères minimum."
             secure
             inputRef={passwordRef}
+            autoComplete="new-password"
+            textContentType="newPassword"
             autoCapitalize="none"
             returnKeyType="next"
             onSubmitEditing={() => confirmRef.current?.focus()}
@@ -130,6 +134,8 @@ export default function RegisterScreen({ navigation }) {
             error={errors.confirm}
             secure
             inputRef={confirmRef}
+            autoComplete="new-password"
+            textContentType="newPassword"
             autoCapitalize="none"
             returnKeyType="done"
             onSubmitEditing={submit}

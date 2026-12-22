@@ -92,14 +92,14 @@ export default function AccountSection() {
       />
 
       <FormModal visible={dialog === 'name'} title="Modifier le nom" confirmLabel="Enregistrer" onConfirm={confirmName} onClose={close} loading={busy}>
-        <FormField label="Nom" value={values.name || ''} onChangeText={set('name')} error={errors.name} autoCapitalize="words" />
+        <FormField label="Nom" value={values.name || ''} onChangeText={set('name')} error={errors.name} autoCapitalize="words" autoComplete="name" textContentType="name" />
       </FormModal>
 
       <FormModal visible={dialog === 'password'} title="Changer le mot de passe" confirmLabel="Modifier" onConfirm={confirmPassword} onClose={close} loading={busy}>
-        <FormField label="Mot de passe actuel" value={values.current || ''} onChangeText={set('current')} error={errors.current} secure autoCapitalize="none" />
-        <FormField label="Nouveau mot de passe" value={values.next || ''} onChangeText={set('next')} error={errors.next} secure autoCapitalize="none" hint="8 caractères minimum." />
-        <FormField label="Confirmer le nouveau mot de passe" value={values.confirm || ''} onChangeText={set('confirm')} error={errors.confirm} secure autoCapitalize="none" />
-        {errors.form ? <Text style={[typography.footnote, styles.err, { color: colors.overGoal }]}>{errors.form}</Text> : null}
+        <FormField label="Mot de passe actuel" value={values.current || ''} onChangeText={set('current')} error={errors.current} secure autoCapitalize="none" autoComplete="current-password" textContentType="password" />
+        <FormField label="Nouveau mot de passe" value={values.next || ''} onChangeText={set('next')} error={errors.next} secure autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" hint="8 caractères minimum." />
+        <FormField label="Confirmer le nouveau mot de passe" value={values.confirm || ''} onChangeText={set('confirm')} error={errors.confirm} secure autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" />
+        {errors.form ? <Text accessibilityLiveRegion="polite" style={[typography.footnote, styles.err, { color: colors.overGoal }]}>{errors.form}</Text> : null}
       </FormModal>
 
       <FormModal
@@ -112,7 +112,7 @@ export default function AccountSection() {
         loading={busy}
         danger
       >
-        <FormField label="Mot de passe" value={values.password || ''} onChangeText={set('password')} error={errors.password} secure autoCapitalize="none" />
+        <FormField label="Mot de passe" value={values.password || ''} onChangeText={set('password')} error={errors.password} secure autoCapitalize="none" autoComplete="current-password" textContentType="password" />
       </FormModal>
     </View>
   );
