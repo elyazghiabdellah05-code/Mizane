@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Text, Pressable, StyleSheet, AccessibilityInfo, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { spacing, typography } from '../../theme/tokens';
@@ -7,6 +7,13 @@ import { spacing, typography } from '../../theme/tokens';
 // Message en bas d'écran : « Annuler » après une suppression, ou confirmation simple.
 export default function Snackbar({ message, actionLabel, onAction, icon = true }) {
   const { colors } = useTheme();
+  useEffect(() => {
+    if (message && Platform.OS === 'ios') {
+      const announcement = actionLabel ? `${message}. ${actionLabel}` : message;
+      AccessibilityInfo.announceForAccessibility?.(announcement);
+    }
+  }, [message, actionLabel]);
+
   if (!message) return null;
   return (
     <View style={[styles.bar, { backgroundColor: colors.label }]} accessibilityLiveRegion="polite">
