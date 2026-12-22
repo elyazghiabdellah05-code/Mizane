@@ -10,7 +10,7 @@ Projet du cours de développement mobile (React Native).
 - Introduction en 3 pages (une seule fois, revoir depuis le Profil)
 - **Aujourd'hui** : calories et macros du jour, repas par section (petit-déjeuner, déjeuner, dîner, collation), eau, ajout rapide (nom, calories, macros facultatives), combos, navigation entre les jours, **copie d'un jour entier** vers le jour affiché, suppression d'un repas par glissement avec confirmation, **vue 3D du corps** (couches peau / nerfs / muscles / organes / os) colorée selon l'avancement des objectifs
 - **Scan** : code-barres (caméra + lampe), saisie manuelle, recherche par nom, favoris et récents
-- **Catalogue hors ligne** : recherche dans des tables locales (TMCA marocaine, plats marocains, Ciqual, base suisse V7.1), tolérante aux accents et aux variantes d'écriture, avec portions usuelles (verre, cuillère, part…)
+- **Catalogue hors ligne** : recherche dans des tables locales (base suisse V7.1 : 1 216 entrées, 55 plats marocains ; Ciqual et TMCA prêts pour import ultérieur), tolérante aux accents et aux variantes d'écriture, avec portions usuelles (verre, cuillère, part…)
 - **Fiche produit** : Nutri-Score, valeurs pour 100 g / par portion, ingrédients, portion, type de repas, impact sur la journée
 - **Création de produit** personnel (stocké localement)
 - **Historique** : 7 / 28 jours, carte de chaleur, poids et objectif, aliments les plus fréquents, répartition des macros, **graphique des macros par jour** (barres empilées protéines / glucides / lipides)
