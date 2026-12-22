@@ -11,23 +11,20 @@ export default function KeyboardDoneBar() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-
-    const showSub = Keyboard.addListener(showEvent, (e) => {
+    if (Platform.OS === 'ios') return undefined;
+    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
       setVisible((e?.endCoordinates?.height ?? 1) > 0);
     });
-    const hideSub = Keyboard.addListener(hideEvent, () => {
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
       setVisible(false);
     });
-
     return () => {
       showSub.remove();
       hideSub.remove();
     };
   }, []);
 
-  if (!visible) return null;
+  if (Platform.OS === 'ios' || !visible) return null;
 
   return (
     <View style={[styles.bar, { backgroundColor: colors.elevated }]}>
@@ -39,7 +36,7 @@ export default function KeyboardDoneBar() {
           onPress={() => Keyboard.dismiss()}
           style={({ pressed }) => [styles.doneBtn, pressed && styles.pressed]}
         >
-          <Text style={[typography.headline, { color: colors.label }]}>Terminé</Text>
+          <Text style={[typography.headline, { color: colors.label }]}>{'Termin\u00e9'}</Text>
         </Pressable>
       </View>
     </View>
@@ -47,9 +44,7 @@ export default function KeyboardDoneBar() {
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    width: '100%',
-  },
+  bar: { width: '100%' },
   inner: {
     flexDirection: 'row',
     justifyContent: 'flex-end',

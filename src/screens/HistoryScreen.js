@@ -151,12 +151,12 @@ export default function HistoryScreen({ navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS !== 'ios'}>
       <OfflineBanner />
       <ScrollView
         contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       >
         <Text style={[typography.largeTitle, styles.title, { color: colors.label }]}>Historique</Text>
         <Segmented options={RANGES} value={range} onChange={(k) => { Haptics.selectionAsync(); setRange(k); }} />

@@ -84,14 +84,14 @@ export default function EditMealScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS !== 'ios'}>
       <View style={styles.header}>
         <Text style={[typography.title, { color: colors.label, flex: 1 }]}>Modifier le repas</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={() => navigation.goBack()} style={styles.iconBtn}>
           <Ionicons name="close" size={24} color={colors.label} />
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
         <View style={styles.product}>
           <ProductAvatar uri={original.imageUrl} size={56} accessibilityLabel={original.name} />
           <View style={{ flex: 1 }}>

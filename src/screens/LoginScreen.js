@@ -82,8 +82,8 @@ export default function LoginScreen({ navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView style={styles.flex} enabled={Platform.OS !== 'ios'}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
           <Image source={require('../../assets/icon.png')} style={styles.logo} accessibilityLabel="Logo Mizane" />
           <Text style={[typography.largeTitle, { color: colors.label }]}>Connexion</Text>
           <Text style={[typography.body, styles.subtitle, { color: colors.secondaryLabel }]}>

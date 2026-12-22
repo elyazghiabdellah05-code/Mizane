@@ -72,14 +72,14 @@ export default function CreateProductScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS !== 'ios'}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => navigation.goBack()} hitSlop={10} style={styles.back}>
           <Ionicons name="chevron-back" size={26} color={colors.label} />
           <Text style={[typography.body, { color: colors.label }]}>Retour</Text>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
         <Text style={[typography.largeTitle, { color: colors.label }]}>{editing ? 'Modifier le produit' : 'Créer un produit'}</Text>
         <Text style={[typography.footnote, { color: colors.secondaryLabel, marginVertical: spacing.sm }]}>
           Les valeurs nutritionnelles sont à saisir pour 100 g.
