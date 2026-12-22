@@ -59,7 +59,8 @@ function Escape-JsonStr([string]$s) {
   $s = $s -replace '\\', '\\\\'
   $s = $s -replace '"', '\"'
   $s = $s -replace "`r", ''
-  $s = $s -replace "`n", ' '
+  $s = $s -replace "[\n\t]", ' '
+  $s = $s -replace '[\x00-\x1F]', ''
   return "`"$s`""
 }
 
@@ -147,7 +148,9 @@ foreach ($id in $order) {
   $rows.Add($row)
 }
 
-$outFull = Join-Path (Get-Location).Path $OutFile
+$outFull = if ([System.IO.Path]::IsPathRooted($OutFile)) { $OutFile } else { Join-Path (Get-Location).Path $OutFile }
+$outDir = Split-Path -Path $outFull -Parent
+if ($outDir -and -not (Test-Path $outDir)) { New-Item -ItemType Directory -Force -Path $outDir | Out-Null }
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 [System.IO.File]::WriteAllText($outFull, "[$($rows -join ',')]", $utf8NoBom)
 

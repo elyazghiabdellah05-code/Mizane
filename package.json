@@ -37,7 +37,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "jest"
+    "test": "jest",
+    "chartjs:generate": "node scripts/generate-chartjs-source.js",
+    "check:imports": "node scripts/check-imports.js"
   },
   "private": true,
   "jest": {

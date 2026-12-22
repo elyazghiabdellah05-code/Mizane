@@ -18,7 +18,7 @@ Si des repas existent dans les 14 jours précédents, un bouton à icône de cop
 
 ## Scanner un produit
 1. Onglet **Scan** : visez le code-barres (lampe disponible).
-2. Pas de caméra ? Saisissez le code (8 à 14 chiffres) ou cherchez par nom. La recherche fonctionne aussi **sans réseau** grâce au catalogue intégré (aliments et plats marocains, Ciqual, base suisse) : tapez par exemple « tajine » ou « harira », les accents sont facultatifs. Pour ces aliments, choisissez une portion usuelle (verre, cuillère, part…) ou des grammes.
+2. Pas de caméra ? Saisissez le code (8 à 14 chiffres) ou cherchez par nom. La recherche fonctionne aussi **sans réseau** grâce au catalogue intégré (base suisse : 1 216 entrées, et 55 plats marocains ; Ciqual et TMCA prévus en import ultérieur) : tapez par exemple « tajine » ou « harira », les accents sont facultatifs. Pour ces aliments, choisissez une portion usuelle (verre, cuillère, part…) ou des grammes.
 3. Sous le champ : vos **favoris et récents** en un tap.
 4. Sur la **fiche produit** : choisissez la portion et le repas, puis **Ajouter à mon journal**.
 5. Produit introuvable ou incomplet : **Créer ce produit** (il restera sur votre téléphone).
