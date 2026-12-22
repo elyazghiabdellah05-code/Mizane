@@ -7,17 +7,13 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#F4F1E8",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#F4F1E8"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mizane.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.mizane.app",
@@ -29,8 +25,7 @@
         "backgroundColor": "#F4F1E8"
       },
       "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.CAMERA"
       ]
     },
     "web": {
@@ -40,7 +35,8 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Mizane utilise la caméra pour scanner les codes-barres des produits."
+          "cameraPermission": "Mizane utilise la caméra pour scanner les codes-barres des produits.",
+          "recordAudioAndroid": false
         }
       ],
       [
@@ -50,7 +46,15 @@
         }
       ],
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#F4F1E8"
+        }
+      ]
     ],
     "extra": {
       "eas": {

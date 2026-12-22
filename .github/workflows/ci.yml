@@ -28,6 +28,5 @@ jobs:
       - name: Check runtime imports are declared in package.json
         run: node scripts/check-imports.js
 
-      - name: Expo Doctor (advisory)
-        continue-on-error: true
+      - name: Expo Doctor
         run: npx --yes expo-doctor
