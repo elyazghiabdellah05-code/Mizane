@@ -11,6 +11,10 @@ const MOROCCAN_PORTIONS = {
     { label: '1 pièce', grams: 90 },
     { label: '2 pièces', grams: 180 },
   ],
+  'ma:meloui': [
+    { label: '1 pièce', grams: 110 },
+    { label: '½ pièce', grams: 55 },
+  ],
   'ma:baghrir': [
     { label: '1 pièce', grams: 60 },
     { label: '2 pièces', grams: 120 },
@@ -28,6 +32,36 @@ const MOROCCAN_PORTIONS = {
     { label: '½ pain', grams: 125 },
     { label: '1 pain', grams: 250 },
   ],
+  'ma:khobz-complet': [
+    { label: '¼ pain', grams: 65 },
+    { label: '½ pain', grams: 125 },
+    { label: '1 pain', grams: 250 },
+  ],
+  'ma:khobz-orge': [
+    { label: '¼ pain', grams: 65 },
+    { label: '½ pain', grams: 125 },
+    { label: '1 pain', grams: 250 },
+  ],
+  'ma:krachel': [
+    { label: '1 pièce', grams: 65 },
+    { label: '2 pièces', grams: 130 },
+  ],
+  'ma:fakkas': [
+    { label: '2 tranches', grams: 40 },
+    { label: '4 tranches', grams: 80 },
+  ],
+  'ma:maakouda': [
+    { label: '1 pièce', grams: 70 },
+    { label: '2 pièces', grams: 140 },
+  ],
+  'ma:sardines-grillees': [
+    { label: '4 sardines', grams: 120 },
+    { label: '1 assiette', grams: 200 },
+  ],
+  'ma:sardines-frites': [
+    { label: '4 sardines', grams: 130 },
+    { label: '1 assiette', grams: 200 },
+  ],
   'ma:tajine-poulet-citron': [
     { label: '1 assiette', grams: 300 },
     { label: 'Petite', grams: 200 },
@@ -35,6 +69,10 @@ const MOROCCAN_PORTIONS = {
   'ma:tajine-kefta': [
     { label: '1 assiette', grams: 280 },
     { label: 'Petite', grams: 180 },
+  ],
+  'ma:kefta-oeuf-tajine': [
+    { label: '1 assiette', grams: 300 },
+    { label: 'Petite', grams: 200 },
   ],
   'ma:tajine-viande-pruneaux': [
     { label: '1 assiette', grams: 300 },
@@ -44,6 +82,26 @@ const MOROCCAN_PORTIONS = {
     { label: '1 assiette', grams: 280 },
     { label: 'Petite', grams: 180 },
   ],
+  'ma:tajine-sardines': [
+    { label: '1 assiette', grams: 280 },
+    { label: 'Petite', grams: 180 },
+  ],
+  'ma:tajine-poisson': [
+    { label: '1 assiette', grams: 300 },
+    { label: 'Petite', grams: 200 },
+  ],
+  'ma:tanjia': [
+    { label: '1 assiette', grams: 250 },
+    { label: 'Petite', grams: 160 },
+  ],
+  'ma:brochettes-poulet': [
+    { label: '2 brochettes', grams: 150 },
+    { label: '3 brochettes', grams: 225 },
+  ],
+  'ma:brochettes-kefta': [
+    { label: '2 brochettes', grams: 140 },
+    { label: '3 brochettes', grams: 210 },
+  ],
   'ma:couscous-poulet': [
     { label: '1 assiette', grams: 320 },
     { label: 'Petite', grams: 220 },
@@ -51,6 +109,10 @@ const MOROCCAN_PORTIONS = {
   'ma:couscous-tfaya': [
     { label: '1 assiette', grams: 300 },
     { label: 'Petite', grams: 200 },
+  ],
+  'ma:couscous-semoule': [
+    { label: '1 portion', grams: 180 },
+    { label: 'Grande', grams: 260 },
   ],
   'ma:rfissa': [
     { label: '1 assiette', grams: 300 },
@@ -68,7 +130,27 @@ const MOROCCAN_PORTIONS = {
     { label: '1 portion', grams: 120 },
     { label: '1 c. à s.', grams: 25 },
   ],
+  'ma:salade-marocaine': [
+    { label: '1 bol', grams: 150 },
+    { label: '1 assiette', grams: 220 },
+  ],
+  'ma:carottes-chermoula': [
+    { label: '1 portion', grams: 120 },
+    { label: '1 c. à s.', grams: 25 },
+  ],
+  'ma:bakoula': [
+    { label: '1 portion', grams: 120 },
+    { label: '1 c. à s.', grams: 25 },
+  ],
   'ma:bissara': [
+    { label: '1 bol', grams: 250 },
+    { label: '½ bol', grams: 125 },
+  ],
+  'ma:tchicha': [
+    { label: '1 bol', grams: 280 },
+    { label: '½ bol', grams: 140 },
+  ],
+  'ma:herbel': [
     { label: '1 bol', grams: 250 },
     { label: '½ bol', grams: 125 },
   ],
@@ -84,6 +166,10 @@ const MOROCCAN_PORTIONS = {
     { label: '1 pièce', grams: 45 },
     { label: '2 pièces', grams: 90 },
   ],
+  'ma:briouate-fromage': [
+    { label: '1 pièce', grams: 40 },
+    { label: '2 pièces', grams: 80 },
+  ],
   'ma:chebakia': [
     { label: '1 pièce', grams: 30 },
     { label: '2 pièces', grams: 60 },
@@ -96,6 +182,10 @@ const MOROCCAN_PORTIONS = {
     { label: '1 c. à c.', grams: 5 },
     { label: '1 c. à s.', grams: 15 },
     { label: '2 c. à s.', grams: 30 },
+  ],
+  'ma:dattes-medjool': [
+    { label: '1 datte', grams: 24 },
+    { label: '3 dattes', grams: 72 },
   ],
   'ma:the-menthe': [
     { label: '1 verre', grams: 150 },
@@ -117,11 +207,23 @@ const MOROCCAN_PORTIONS = {
     { label: '1 verre', grams: 200 },
     { label: 'Grand verre', grams: 300 },
   ],
+  'ma:saykouk': [
+    { label: '1 verre', grams: 250 },
+    { label: 'Grand verre', grams: 350 },
+  ],
   'ma:smen': [
     { label: '1 c. à c.', grams: 5 },
     { label: '1 c. à s.', grams: 15 },
   ],
+  'ma:khlii': [
+    { label: '1 c. à s.', grams: 25 },
+    { label: '1 portion', grams: 60 },
+  ],
   'ma:pastilla-poulet': [
+    { label: '1 part', grams: 180 },
+    { label: 'Petite', grams: 120 },
+  ],
+  'ma:pastilla-poisson': [
     { label: '1 part', grams: 180 },
     { label: 'Petite', grams: 120 },
   ],
@@ -180,24 +282,16 @@ function contextualPresets(product) {
     ];
   }
   if (matchesWord(words, norm, ['banane'])) {
-    return [
-      { label: '1 pièce', grams: 120 },
-    ];
+    return [{ label: '1 pièce', grams: 120 }];
   }
   if (matchesWord(words, norm, ['pomme', 'poire', 'orange', 'peche', 'nectarine'])) {
-    return [
-      { label: '1 pièce', grams: 150 },
-    ];
+    return [{ label: '1 pièce', grams: 150 }];
   }
   if (matchesWord(words, norm, ['amande', 'amandes', 'noix', 'noisette', 'noisettes', 'pistache', 'cacahuete', 'cacahuetes'])) {
-    return [
-      { label: '1 poignée', grams: 30 },
-    ];
+    return [{ label: '1 poignée', grams: 30 }];
   }
   if (matchesWord(words, norm, ['riz', 'pates', 'couscous', 'semoule', 'lentilles', 'pois chiche', 'quinoa'])) {
-    return [
-      { label: '1 portion', grams: 180 },
-    ];
+    return [{ label: '1 portion', grams: 180 }];
   }
   return [];
 }

@@ -5,7 +5,8 @@ import { toDateKey } from '../utils/nutrition';
 import { KEYS } from '../storage/keys';
 
 export const DEFAULT_GOAL = { kcal: 2000, protein: 120, carbs: 220, fat: 65 };
-const MAX_CACHED_PRODUCTS = 150;
+export const MAX_CACHED_PRODUCTS = 150;
+export const MAX_RECENT_SEARCHES = 6;
 
 const initialState = {
   goal: DEFAULT_GOAL,
@@ -14,6 +15,7 @@ const initialState = {
   pendingLookups: [],
   waterByDate: {},
   favorites: [],
+  recentSearches: [],
   weightLog: [],
   combos: [],
   weightGoal: null,
@@ -22,7 +24,16 @@ const initialState = {
   toast: null,
 };
 
-function cacheWithLimit(products, product, favorites) {
+function normQueryKey(str) {
+  return String(str || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+export function cacheWithLimit(products, product, favorites = []) {
   const next = { ...products };
   // Supprime puis réinsère la clé pour refléter la récence d'accès.
   delete next[product.barcode];
@@ -122,7 +133,7 @@ function buildDemoWeights() {
   });
 }
 
-function nutritionReducer(state, action) {
+export function nutritionReducer(state, action) {
   switch (action.type) {
     case 'HYDRATE':
       return {
@@ -134,6 +145,9 @@ function nutritionReducer(state, action) {
           : [],
         waterByDate: action.payload.waterByDate || {},
         favorites: Array.isArray(action.payload.favorites) ? action.payload.favorites : [],
+        recentSearches: Array.isArray(action.payload.recentSearches)
+          ? action.payload.recentSearches.slice(0, MAX_RECENT_SEARCHES)
+          : [],
         weightLog: Array.isArray(action.payload.weightLog) ? action.payload.weightLog : [],
         combos: Array.isArray(action.payload.combos) ? action.payload.combos : [],
         weightGoal: Number.isFinite(action.payload.weightGoal) ? action.payload.weightGoal : null,
@@ -222,6 +236,21 @@ function nutritionReducer(state, action) {
           : [action.barcode, ...state.favorites],
       };
     }
+    case 'ADD_RECENT_SEARCH': {
+      const raw = String(action.query || '').trim().replace(/\s+/g, ' ');
+      if (raw.length < 2) return state;
+      const key = normQueryKey(raw);
+      const current = Array.isArray(state.recentSearches) ? state.recentSearches : [];
+      const deduped = current.filter((item) => normQueryKey(item) !== key);
+      const next = [raw, ...deduped].slice(0, MAX_RECENT_SEARCHES);
+      if (next.length === current.length && next.every((v, idx) => v === current[idx])) {
+        return state;
+      }
+      return { ...state, recentSearches: next };
+    }
+    case 'CLEAR_RECENT_SEARCHES':
+      if (!state.recentSearches || state.recentSearches.length === 0) return state;
+      return { ...state, recentSearches: [] };
     case 'LOG_WEIGHT': {
       const filtered = state.weightLog.filter((w) => w.dateKey !== action.dateKey);
       const next = [...filtered, { dateKey: action.dateKey, kg: action.kg }].sort((a, b) =>
@@ -235,6 +264,18 @@ function nutritionReducer(state, action) {
         combos: [action.combo, ...state.combos],
         toast: { id: Date.now(), message: `Combo « ${action.combo.name} » enregistré` },
       };
+    case 'UPDATE_COMBO': {
+      const target = state.combos.find((c) => c.id === action.combo?.id);
+      if (!target) return state;
+      const nextName = action.combo.name !== undefined ? String(action.combo.name).trim() : target.name;
+      if (!nextName) return state;
+      const updated = { ...target, ...action.combo, name: nextName };
+      return {
+        ...state,
+        combos: state.combos.map((c) => (c.id === updated.id ? updated : c)),
+        toast: { id: Date.now(), message: `Combo « ${updated.name} » mis à jour` },
+      };
+    }
     case 'REMOVE_COMBO':
       return { ...state, combos: state.combos.filter((c) => c.id !== action.id) };
     case 'SHOW_TOAST':
@@ -294,6 +335,7 @@ export function NutritionProvider({ children }) {
       pendingLookups: state.pendingLookups,
       waterByDate: state.waterByDate,
       favorites: state.favorites,
+      recentSearches: state.recentSearches,
       weightLog: state.weightLog,
       combos: state.combos,
       weightGoal: state.weightGoal,
@@ -307,6 +349,7 @@ export function NutritionProvider({ children }) {
       state.pendingLookups,
       state.waterByDate,
       state.favorites,
+      state.recentSearches,
       state.weightLog,
       state.combos,
       state.weightGoal,
@@ -335,8 +378,11 @@ export function NutritionProvider({ children }) {
   const clearQueue = useCallback(() => dispatch({ type: 'CLEAR_QUEUE' }), []);
   const setWater = useCallback((dateKey, cups) => dispatch({ type: 'SET_WATER', dateKey, cups }), []);
   const toggleFavorite = useCallback((barcode) => dispatch({ type: 'TOGGLE_FAVORITE', barcode }), []);
+  const addRecentSearch = useCallback((query) => dispatch({ type: 'ADD_RECENT_SEARCH', query }), []);
+  const clearRecentSearches = useCallback(() => dispatch({ type: 'CLEAR_RECENT_SEARCHES' }), []);
   const logWeight = useCallback((dateKey, kg) => dispatch({ type: 'LOG_WEIGHT', dateKey, kg }), []);
   const saveCombo = useCallback((combo) => dispatch({ type: 'SAVE_COMBO', combo }), []);
+  const updateCombo = useCallback((combo) => dispatch({ type: 'UPDATE_COMBO', combo }), []);
   const removeCombo = useCallback((id) => dispatch({ type: 'REMOVE_COMBO', id }), []);
   const showToast = useCallback((message) => dispatch({ type: 'SHOW_TOAST', message }), []);
   const clearToast = useCallback(() => dispatch({ type: 'CLEAR_TOAST' }), []);
@@ -360,8 +406,11 @@ export function NutritionProvider({ children }) {
       clearQueue,
       setWater,
       toggleFavorite,
+      addRecentSearch,
+      clearRecentSearches,
       logWeight,
       saveCombo,
+      updateCombo,
       removeCombo,
       showToast,
       clearToast,
@@ -384,8 +433,11 @@ export function NutritionProvider({ children }) {
       clearQueue,
       setWater,
       toggleFavorite,
+      addRecentSearch,
+      clearRecentSearches,
       logWeight,
       saveCombo,
+      updateCombo,
       removeCombo,
       showToast,
       clearToast,

@@ -27,6 +27,65 @@ export const OFFLINE_SOURCES = {
   },
 };
 
+// Alias Darija / variantes d'orthographe (n'encombrent pas les noms affichés).
+const MA_ALIASES = {
+  harira: ['hrira', 'lhrira', 'soupe marocaine'],
+  msemen: ['msemmen', 'msmen', 'rghaif', 'rgayef'],
+  baghrir: ['bghrir', 'bagrir', 'beghrir', 'crepe mille trous'],
+  batbout: ['mkhmar', 'mkhemer', 'matlou3', 'matloua', 'pain poele'],
+  harcha: ['7archa', 'galette semoule'],
+  khobz: ['khbz', 'khobz dar', 'pain marocain'],
+  'khobz-complet': ['khobz zra3', 'pain complet marocain'],
+  'khobz-orge': ['khobz ch3ir', 'khobz belboula', 'pain orge'],
+  'tajine-poulet-citron': ['djaj', 'tajine djaj', 'poulet citron olive'],
+  'tajine-kefta': ['tajine kfta', 'boulettes tomate'],
+  'tajine-viande-pruneaux': ['tajine lhem', 'lhem berqouq', 'l7em barkouk', 'viande pruneaux'],
+  'tajine-legumes': ['tajine khodra', 'khodra'],
+  'couscous-poulet': ['seksou', 'seksu', 'kouskous', 'ksekso'],
+  'couscous-tfaya': ['seksou tfaya', 'tfaya', 'kouskous tfaya'],
+  rfissa: ['rfisa', 'trid'],
+  seffa: ['sffa', 'seffa medfouna'],
+  zaalouk: ['zalouk', 'za3louk'],
+  taktouka: ['taktoka', 'tektouka'],
+  bissara: ['bsara', 'bayssara', 'baysara', 'puree feves'],
+  loubia: ['loubya', 'lobia', 'haricots blancs'],
+  adess: ['l3dess', 'l3das', '3dess', 'la3dess', 'ades', 'lentilles marocaines'],
+  'briouate-poulet-amandes': ['briwat', 'briouat', 'briouates'],
+  'briouate-fromage': ['briwat fromage', 'briouat jben'],
+  chebakia: ['chbakia', 'chebbakia', 'mkharka'],
+  sellou: ['sfouf', 'zmita', 'zamita', 'slou'],
+  amlou: ['amlou argan', 'pate amande argan'],
+  'the-menthe': ['atay', 'atai', 'berrad', 'atay b na3na3', 'the marocain'],
+  'the-menthe-sans-sucre': ['atay sans sucre', 'atay mssous', 'atai sans sucre'],
+  'cafe-nous-nous': ['nos nos', 'noss noss', 'nous nous', 'qahwa nos nos'],
+  raib: ['rayeb', 'rayb', 'raieb'],
+  lben: ['leben', 'lban', 'babeurre'],
+  smen: ['sman', 'beurre rance'],
+  'pastilla-poulet': ['bastila', 'bestila', 'bstila', 'pastila djaj'],
+  'pastilla-poisson': ['bastila hout', 'bestila poisson', 'bstila hout'],
+  meloui: ['mlawi', 'mloui', 'melaoui', 'melwi'],
+  krachel: ['qrashel', 'qrachel', 'krachle', 'brioche anis'],
+  fakkas: ['fekkas', 'fqas', 'fekkass'],
+  maakouda: ['ma3kouda', 'makouda', 'galette pomme de terre'],
+  'sardines-grillees': ['sardine', 'sardines', 'serdine', 'sardine chermoula'],
+  'sardines-frites': ['sardine frite', 'sardines chermoula frites'],
+  'tajine-sardines': ['kfta sardine', 'kefta sardine', 'boulettes sardines'],
+  'tajine-poisson': ['tajine hout', 'hout'],
+  tanjia: ['tanjia marrakchia', 'tanjiya'],
+  'brochettes-poulet': ['qotban djaj', 'brochette poulet', 'chich taouk'],
+  'brochettes-kefta': ['qotban kefta', 'brochette kefta'],
+  'kefta-oeuf-tajine': ['kefta bid', 'tajine kefta oeuf', 'kfta oeuf'],
+  'salade-marocaine': ['chlada', 'shlada', 'salade tomate concombre'],
+  'carottes-chermoula': ['khizou chermoula', 'khizo', 'carotte cumin'],
+  bakoula: ['khoubiza', 'khobiza', 'baqoula'],
+  tchicha: ['belboula', 'soupe orge', 'hrira belboula', 'smida ch3ir'],
+  herbel: ['berkoukes', 'berkoukch', 'ble au lait'],
+  'couscous-semoule': ['smida', 'seksou nature', 'semoule vapeur'],
+  'dattes-medjool': ['tmar', 'tmour', 'dattes', 'datte', 'majhoul', 'medjoul'],
+  khlii: ['khli3', 'khli', 'khlia'],
+  saykouk: ['sikouk', 'saykok', 'seksou lben'],
+};
+
 export function normalizeSearchText(str) {
   return String(str || '')
     .toLowerCase()
@@ -38,7 +97,8 @@ export function normalizeSearchText(str) {
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/\byog(?:ou|hu|u)rts?\b/g, (m) => (m.endsWith('s') ? 'yaourts' : 'yaourt'));
+    .replace(/\byog(?:ou|hu|u)rts?\b/g, (m) => (m.endsWith('s') ? 'yaourts' : 'yaourt'))
+    .replace(/\btagines?\b/g, (m) => (m.endsWith('s') ? 'tajines' : 'tajine'));
 }
 
 function stripFrenchPlural(token) {
@@ -121,10 +181,16 @@ function buildEntry(row, sourceKey) {
   const kcalMissing = kcal === null || kcal === undefined || kcal === '' || !Number.isFinite(Number(kcal));
   const cleanName = String(name).trim();
   const norm = normalizeSearchText(cleanName);
+  const rawAliases = sourceKey === 'ma' ? MA_ALIASES[String(id)] || [] : [];
+  const aliases = rawAliases
+    .map((a) => normalizeSearchText(a))
+    .filter((a) => a && a !== norm)
+    .map((a) => ({ norm: a, words: a.split(' ').filter(Boolean) }));
 
   return {
     norm,
     words: norm.split(' ').filter(Boolean),
+    aliases,
     source: sourceKey,
     product: {
       barcode: `${meta.prefix}${id}`,
@@ -158,9 +224,17 @@ const INDEX = [
 const BY_ID = new Map(INDEX.map((item) => [item.product.barcode, item.product]));
 const SOURCE_PENALTY = { tmca: 0, ma: 0.02, ciqual: 0.05, swiss: 0.1 };
 
-export function isOfflineId(barcode) {
+export function getSourceKey(barcode) {
   const id = String(barcode || '').trim().toLowerCase();
-  return Object.values(OFFLINE_SOURCES).some((src) => id.startsWith(src.prefix));
+  const keys = Object.keys(OFFLINE_SOURCES);
+  for (let i = 0; i < keys.length; i += 1) {
+    if (id.startsWith(OFFLINE_SOURCES[keys[i]].prefix)) return keys[i];
+  }
+  return null;
+}
+
+export function isOfflineId(barcode) {
+  return getSourceKey(barcode) !== null;
 }
 
 export function getOfflineProduct(barcode) {
@@ -178,21 +252,35 @@ export function getOfflineCatalogCounts() {
   };
 }
 
-export function searchOfflineCatalog(query, limit = 15) {
+export function searchOfflineCatalog(query, limit = 15, options = {}) {
   const qNorm = normalizeSearchText(query);
   if (qNorm.length < 2 || INDEX.length === 0) return [];
   const tokens = qNorm.split(' ').filter(Boolean);
   if (tokens.length === 0) return [];
 
+  const allowed = Array.isArray(options?.sources) && options.sources.length > 0
+    ? new Set(options.sources)
+    : null;
+
   const scored = [];
   for (let i = 0; i < INDEX.length; i += 1) {
     const item = INDEX[i];
-    const score = scoreNormalized(item.norm, item.words, qNorm, tokens);
-    if (score === null) continue;
+    if (allowed && !allowed.has(item.source)) continue;
+
+    let bestScore = scoreNormalized(item.norm, item.words, qNorm, tokens);
+    for (let a = 0; a < item.aliases.length; a += 1) {
+      const alias = item.aliases[a];
+      const s = scoreNormalized(alias.norm, alias.words, qNorm, tokens);
+      if (s !== null) {
+        const penalized = s + 0.03;
+        if (bestScore === null || penalized < bestScore) bestScore = penalized;
+      }
+    }
+    if (bestScore === null) continue;
 
     const penalty = SOURCE_PENALTY[item.source] ?? 0.2;
     scored.push({
-      score: score + penalty,
+      score: bestScore + penalty,
       len: item.norm.length,
       product: item.product,
     });

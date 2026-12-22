@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { View, Text, ActivityIndicator, Keyboard, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, Keyboard, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useNutrition } from '../../context/NutritionContext';
 import { searchProductsByName } from '../../services/openFoodFacts';
@@ -7,6 +8,7 @@ import { searchUsdaFoods, isUsdaConfigured } from '../../services/usdaFoodData';
 import {
   searchOfflineCatalog,
   scoreSearchText,
+  getSourceKey,
   isOfflineId,
   OFFLINE_SOURCES,
 } from '../../data/offlineCatalog';
@@ -15,6 +17,16 @@ import FormField from '../FormField';
 import PrimaryButton from '../PrimaryButton';
 import ProductListRow from './ProductListRow';
 import QuickAccessList from './QuickAccessList';
+
+const FILTERS = [
+  { key: 'all', label: 'Tous' },
+  { key: 'ma', label: 'Maroc' },
+  { key: 'generic', label: 'Génériques' },
+  { key: 'brands', label: 'Marques' },
+];
+
+const MA_SOURCES = ['tmca', 'ma'];
+const GENERIC_SOURCES = ['ciqual', 'swiss'];
 
 function mergeUnique(base, extra) {
   const seen = new Set(base.map((p) => p.barcode));
@@ -28,11 +40,19 @@ function mergeUnique(base, extra) {
   return out;
 }
 
-// Recherche par nom : cache + tables locales (instantane), puis Open Food Facts (+ USDA si configure).
+// Recherche par nom : cache + tables locales (instantané), puis Open Food Facts (+ USDA si configuré).
 export default function SearchPanel({ onSelect, onCreate }) {
   const { colors } = useTheme();
-  const { products, favorites, cacheProduct } = useNutrition();
+  const {
+    products,
+    favorites,
+    recentSearches = [],
+    cacheProduct,
+    addRecentSearch,
+    clearRecentSearches,
+  } = useNutrition();
   const [query, setQuery] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('all');
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
   const [results, setResults] = useState([]);
@@ -41,10 +61,17 @@ export default function SearchPanel({ onSelect, onCreate }) {
   const productsRef = useRef(products);
   productsRef.current = products;
 
-  const getLocalResults = useCallback((q) => {
+  const isLocalOnlyFilter = sourceFilter === 'ma' || sourceFilter === 'generic';
+
+  const getLocalResults = useCallback((q, filter) => {
     const cachedScored = [];
     Object.values(productsRef.current).forEach((p) => {
       if (!p || p.incomplete || !p.name) return;
+      const srcKey = getSourceKey(p.barcode);
+      if (filter === 'ma' && !MA_SOURCES.includes(srcKey)) return;
+      if (filter === 'generic' && !GENERIC_SOURCES.includes(srcKey)) return;
+      if (filter === 'brands' && srcKey !== null) return;
+
       const haystack = p.brand ? `${p.name} ${p.brand}` : p.name;
       const score = scoreSearchText(haystack, q);
       if (score === null) return;
@@ -53,11 +80,18 @@ export default function SearchPanel({ onSelect, onCreate }) {
     cachedScored.sort((a, b) => (a.score !== b.score ? a.score - b.score : a.len - b.len));
 
     const cached = cachedScored.map((item) => item.product);
-    const offline = searchOfflineCatalog(q, 15);
+    if (filter === 'brands') return cached;
+
+    const offline =
+      filter === 'ma'
+        ? searchOfflineCatalog(q, 25, { sources: MA_SOURCES })
+        : filter === 'generic'
+          ? searchOfflineCatalog(q, 25, { sources: GENERIC_SOURCES })
+          : searchOfflineCatalog(q, 15);
     return mergeUnique(cached, offline);
   }, []);
 
-  const runRemote = useCallback(async (raw) => {
+  const runRemote = useCallback(async (raw, filter = sourceFilter) => {
     const q = String(raw || '').trim();
     abortRef.current?.abort();
     if (q.length < 2) {
@@ -68,8 +102,15 @@ export default function SearchPanel({ onSelect, onCreate }) {
       return;
     }
 
-    const local = getLocalResults(q);
+    const local = getLocalResults(q, filter);
     setResults(local);
+
+    if (filter === 'ma' || filter === 'generic') {
+      setSearching(false);
+      setError('');
+      setSearched(true);
+      return;
+    }
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -103,9 +144,9 @@ export default function SearchPanel({ onSelect, onCreate }) {
     setSearched(true);
     setResults(merged);
     setError(remoteError);
-  }, [getLocalResults]);
+  }, [getLocalResults, sourceFilter]);
 
-  // Resultats locaux instantanes (cache + TMCA / Cuisine marocaine / CIQUAL / OSAV)
+  // Résultats locaux instantanés (cache + tables locales selon le filtre actif)
   useEffect(() => {
     const q = String(query || '').trim();
     if (q.length < 2) {
@@ -116,23 +157,38 @@ export default function SearchPanel({ onSelect, onCreate }) {
       setSearched(false);
       return;
     }
-    setResults(getLocalResults(q));
-  }, [query, getLocalResults]);
+    setResults(getLocalResults(q, sourceFilter));
+    if (isLocalOnlyFilter) {
+      abortRef.current?.abort();
+      setSearching(false);
+      setError('');
+      setSearched(true);
+    }
+  }, [query, sourceFilter, isLocalOnlyFilter, getLocalResults]);
 
-  // Recherche reseau espacee (700 ms) pour menager la limite de 10 req/min/IP
+  // Recherche réseau espacée (700 ms) pour ménager la limite de 10 req/min/IP
   useEffect(() => {
     const q = String(query || '').trim();
-    if (q.length < 2) return undefined;
-    const timer = setTimeout(() => runRemote(q), 700);
+    if (q.length < 2 || isLocalOnlyFilter) return undefined;
+    const timer = setTimeout(() => runRemote(q, sourceFilter), 700);
     return () => clearTimeout(timer);
-  }, [query, runRemote]);
+  }, [query, sourceFilter, isLocalOnlyFilter, runRemote]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const select = (p) => {
     Keyboard.dismiss();
+    const q = query.trim();
+    if (q.length >= 2) addRecentSearch?.(q);
     if (!isOfflineId(p.barcode)) cacheProduct(p);
     onSelect(p);
+  };
+
+  const applyRecentSearch = (term) => {
+    setQuery(term);
+    if (!isLocalOnlyFilter) {
+      runRemote(term, sourceFilter);
+    }
   };
 
   const trimmed = query.trim();
@@ -146,22 +202,91 @@ export default function SearchPanel({ onSelect, onCreate }) {
         label="Rechercher un produit"
         value={query}
         onChangeText={setQuery}
-        placeholder="Ex. : harira, poulet, yaourt"
+        placeholder="Ex. : harira, atay, poulet, yaourt"
         returnKeyType="search"
         onSubmitEditing={() => {
           Keyboard.dismiss();
-          runRemote(query);
+          if (trimmed.length >= 2) addRecentSearch?.(trimmed);
+          runRemote(query, sourceFilter);
         }}
         autoCorrect={false}
+        style={{ marginBottom: spacing.sm }}
       />
-      {trimmed.length < 2 ? <QuickAccessList onSelect={select} /> : null}
+
+      <View style={styles.filterRow}>
+        {FILTERS.map((f) => {
+          const active = sourceFilter === f.key;
+          return (
+            <Pressable
+              key={f.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => setSourceFilter(f.key)}
+              style={[
+                styles.chip,
+                { borderColor: colors.fieldBorder },
+                active && { backgroundColor: colors.primary, borderColor: colors.primary },
+              ]}
+            >
+              <Text
+                style={[
+                  typography.footnote,
+                  { color: active ? colors.onPrimary : colors.label, fontWeight: active ? '600' : '400' },
+                ]}
+              >
+                {f.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {trimmed.length < 2 ? (
+        <>
+          {recentSearches.length > 0 ? (
+            <View style={styles.recentWrap}>
+              <View style={styles.recentHeader}>
+                <Text style={[typography.footnote, { color: colors.secondaryLabel, fontWeight: '600' }]}>
+                  Recherches récentes
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Effacer les recherches récentes"
+                  onPress={() => clearRecentSearches?.()}
+                  hitSlop={8}
+                >
+                  <Text style={[typography.footnote, { color: colors.primary }]}>Effacer</Text>
+                </Pressable>
+              </View>
+              <View style={styles.recentChips}>
+                {recentSearches.map((term) => (
+                  <Pressable
+                    key={term}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Rechercher ${term}`}
+                    onPress={() => applyRecentSearch(term)}
+                    style={[styles.recentChip, { borderColor: colors.fieldBorder, backgroundColor: colors.field }]}
+                  >
+                    <Ionicons name="time-outline" size={13} color={colors.secondaryLabel} />
+                    <Text style={[typography.footnote, { color: colors.label }]} numberOfLines={1}>
+                      {term}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ) : null}
+          <QuickAccessList onSelect={select} />
+        </>
+      ) : null}
+
       {searching ? <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} /> : null}
       {error ? (
         <View style={{ marginBottom: spacing.xs }}>
           <Text style={[typography.footnote, { color: colors.overGoal }]}>
             {results.length > 0 ? `${error} Résultats hors ligne affichés.` : `${error} Vérifiez votre connexion.`}
           </Text>
-          <PrimaryButton title="Réessayer" variant="outline" onPress={() => runRemote(query)} style={{ marginTop: spacing.sm }} />
+          <PrimaryButton title="Réessayer" variant="outline" onPress={() => runRemote(query, sourceFilter)} style={{ marginTop: spacing.sm }} />
         </View>
       ) : null}
       {results.map((p) => (
@@ -175,8 +300,15 @@ export default function SearchPanel({ onSelect, onCreate }) {
       {searched && !searching && !error && results.length === 0 ? (
         <View>
           <Text style={[typography.body, { color: colors.secondaryLabel }]}>
-            {`Aucun produit trouvé pour « ${trimmed} ».`}
+            {`Aucun produit trouvé pour « ${trimmed} »${sourceFilter !== 'all' ? ' dans ce filtre' : ''}.`}
           </Text>
+          {sourceFilter !== 'all' ? (
+            <PrimaryButton
+              title="Rechercher dans Tous"
+              onPress={() => setSourceFilter('all')}
+              style={{ marginTop: spacing.sm }}
+            />
+          ) : null}
           <PrimaryButton
             title="Créer ce produit"
             variant="outline"
@@ -190,6 +322,42 @@ export default function SearchPanel({ onSelect, onCreate }) {
 }
 
 const styles = StyleSheet.create({
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  chip: {
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: spacing.sm + 4,
+    minHeight: 34,
+    justifyContent: 'center',
+  },
+  recentWrap: {
+    marginTop: spacing.xs,
+  },
+  recentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs,
+  },
+  recentChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  recentChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: spacing.sm + 2,
+    minHeight: 32,
+  },
   attribution: {
     marginTop: spacing.sm,
   },

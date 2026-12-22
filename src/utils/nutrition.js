@@ -101,6 +101,29 @@ export function dailyTotals(meals = [], dateKey = null) {
   };
 }
 
+export function dailyMicros(meals = [], dateKey = null) {
+  const filtered = dateKey
+    ? meals.filter((m) => toDateKey(m.loggedAt) === dateKey)
+    : meals;
+
+  const sum = filtered.reduce(
+    (acc, meal) => {
+      const n = meal.nutrients || {};
+      acc.sugar += Number(n.sugar) || 0;
+      acc.salt += Number(n.salt) || 0;
+      acc.fiber += Number(n.fiber) || 0;
+      return acc;
+    },
+    { sugar: 0, salt: 0, fiber: 0 }
+  );
+
+  return {
+    sugar: round1(sum.sugar),
+    salt: round1(sum.salt),
+    fiber: round1(sum.fiber),
+  };
+}
+
 const SHORT_DAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 
 export function weeklyTotals(meals = [], days = 7, endDate = new Date()) {
@@ -135,6 +158,29 @@ export function addDaysToKey(dateKey, days) {
   const d = dateFromKey(dateKey);
   d.setDate(d.getDate() + days);
   return toDateKey(d);
+}
+
+// Série de jours consécutifs renseignés (tolère aujourd'hui vide si hier est renseigné).
+export function computeStreak(meals = [], todayKey = toDateKey(new Date())) {
+  if (!Array.isArray(meals) || meals.length === 0) return 0;
+  const loggedDates = new Set();
+  for (let i = 0; i < meals.length; i += 1) {
+    const m = meals[i];
+    if (m && m.loggedAt) {
+      loggedDates.add(toDateKey(m.loggedAt));
+    }
+  }
+  if (loggedDates.size === 0) return 0;
+
+  let cursor = loggedDates.has(todayKey) ? todayKey : addDaysToKey(todayKey, -1);
+  if (!loggedDates.has(cursor)) return 0;
+
+  let streak = 0;
+  while (loggedDates.has(cursor)) {
+    streak += 1;
+    cursor = addDaysToKey(cursor, -1);
+  }
+  return streak;
 }
 
 // « Lun. 21 déc. »

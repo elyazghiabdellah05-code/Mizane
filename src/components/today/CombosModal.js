@@ -1,5 +1,15 @@
-import React, { useState } from 'react';
-import { View, Text, Modal, Pressable, ScrollView, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  Modal,
+  Pressable,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
 import { comboTotals } from '../../utils/nutrition';
@@ -13,13 +23,44 @@ const SCALES = [
   { value: 2, label: '2×' },
 ];
 
-export default function CombosModal({ visible, combos, onClose, onLog, onRemove }) {
+export default function CombosModal({ visible, combos, onClose, onLog, onRename, onRemove }) {
   const { colors } = useTheme();
   const [scale, setScale] = useState(1);
+  const [editingId, setEditingId] = useState(null);
+  const [draftName, setDraftName] = useState('');
+
+  useEffect(() => {
+    if (!visible) {
+      setEditingId(null);
+      setDraftName('');
+    }
+  }, [visible]);
+
+  const startRename = (combo) => {
+    setEditingId(combo.id);
+    setDraftName(combo.name || '');
+  };
+
+  const cancelRename = () => {
+    setEditingId(null);
+    setDraftName('');
+  };
+
+  const submitRename = () => {
+    const clean = draftName.trim();
+    if (editingId && clean && onRename) {
+      onRename(editingId, clean);
+    }
+    setEditingId(null);
+    setDraftName('');
+  };
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <View style={[styles.card, { backgroundColor: colors.background }]}>
           <View style={styles.header}>
             <Text style={[typography.title, { color: colors.label }]}>Combos enregistrés</Text>
@@ -58,7 +99,7 @@ export default function CombosModal({ visible, combos, onClose, onLog, onRemove 
             </View>
           ) : null}
 
-          <ScrollView style={{ maxHeight: 360 }}>
+          <ScrollView style={{ maxHeight: 360 }} keyboardShouldPersistTaps="handled">
             {combos.length === 0 && (
               <Text style={[typography.footnote, { color: colors.secondaryLabel, paddingVertical: spacing.md }]}>
                 Aucun combo. Ouvrez un repas et touchez « Enregistrer en combo ».
@@ -66,31 +107,84 @@ export default function CombosModal({ visible, combos, onClose, onLog, onRemove 
             )}
             {combos.map((c) => {
               const totals = comboTotals(c.items, scale);
+              const isEditing = editingId === c.id;
               return (
                 <View key={c.id}>
                   <View style={styles.row}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Ajouter le combo ${c.name}`}
-                      onPress={() => onLog(c, scale)}
-                      style={({ pressed }) => [styles.tap, pressed && { opacity: 0.6 }]}
-                    >
-                      <Text style={[typography.body, { color: colors.label }]} numberOfLines={1}>{c.name}</Text>
-                      <Text style={[typography.footnote, typography.tabular, { color: colors.secondaryLabel }]} numberOfLines={1}>
-                        {totals.kcal} kcal · P {totals.protein} g · G {totals.carbs} g · L {totals.fat} g
-                      </Text>
-                      <Text style={[typography.footnote, { color: colors.secondaryLabel }]} numberOfLines={2}>
-                        {c.items.map((i) => i.name).join(', ')}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Supprimer le combo ${c.name}`}
-                      onPress={() => onRemove(c.id)}
-                      style={styles.iconBtn}
-                    >
-                      <Ionicons name="trash-outline" size={18} color={colors.secondaryLabel} />
-                    </Pressable>
+                    {isEditing ? (
+                      <>
+                        <TextInput
+                          value={draftName}
+                          onChangeText={setDraftName}
+                          autoFocus
+                          maxLength={80}
+                          returnKeyType="done"
+                          onSubmitEditing={submitRename}
+                          accessibilityLabel="Nouveau nom du combo"
+                          placeholderTextColor={colors.secondaryLabel}
+                          style={[
+                            typography.body,
+                            styles.renameInput,
+                            {
+                              color: colors.label,
+                              backgroundColor: colors.field,
+                              borderColor: colors.primary,
+                            },
+                          ]}
+                        />
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Enregistrer le nom du combo"
+                          onPress={submitRename}
+                          style={styles.iconBtn}
+                        >
+                          <Ionicons name="checkmark" size={22} color={colors.primary} />
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Annuler le renommage"
+                          onPress={cancelRename}
+                          style={styles.iconBtn}
+                        >
+                          <Ionicons name="close" size={20} color={colors.secondaryLabel} />
+                        </Pressable>
+                      </>
+                    ) : (
+                      <>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Ajouter le combo ${c.name}`}
+                          onPress={() => onLog(c, scale)}
+                          style={({ pressed }) => [styles.tap, pressed && { opacity: 0.6 }]}
+                        >
+                          <Text style={[typography.body, { color: colors.label }]} numberOfLines={1}>{c.name}</Text>
+                          <Text style={[typography.footnote, typography.tabular, { color: colors.secondaryLabel }]} numberOfLines={1}>
+                            {totals.kcal} kcal · P {totals.protein} g · G {totals.carbs} g · L {totals.fat} g
+                          </Text>
+                          <Text style={[typography.footnote, { color: colors.secondaryLabel }]} numberOfLines={2}>
+                            {c.items.map((i) => i.name).join(', ')}
+                          </Text>
+                        </Pressable>
+                        {onRename ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Renommer le combo ${c.name}`}
+                            onPress={() => startRename(c)}
+                            style={styles.iconBtn}
+                          >
+                            <Ionicons name="create-outline" size={18} color={colors.secondaryLabel} />
+                          </Pressable>
+                        ) : null}
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Supprimer le combo ${c.name}`}
+                          onPress={() => onRemove(c.id)}
+                          style={styles.iconBtn}
+                        >
+                          <Ionicons name="trash-outline" size={18} color={colors.secondaryLabel} />
+                        </Pressable>
+                      </>
+                    )}
                   </View>
                   <Rule weight="hairline" />
                 </View>
@@ -98,7 +192,7 @@ export default function CombosModal({ visible, combos, onClose, onLog, onRemove 
             })}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -110,7 +204,16 @@ const styles = StyleSheet.create({
   scaleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
   chips: { flexDirection: 'row', gap: spacing.xs },
   chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: spacing.sm + 2, minHeight: 32, justifyContent: 'center' },
-  iconBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { minWidth: 40, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.sm },
-  tap: { flex: 1, marginRight: spacing.sm },
+  tap: { flex: 1, marginRight: spacing.xs },
+  renameInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs + 2,
+    marginRight: spacing.xs,
+    minHeight: 40,
+  },
 });

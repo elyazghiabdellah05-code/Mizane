@@ -2,12 +2,21 @@ import { getPortionPresets } from '../src/utils/portions';
 import { scaleNutriments, scaleComboItems, comboTotals } from '../src/utils/nutrition';
 
 describe('portions', () => {
-  test('returns Moroccan household units for ma:* dishes', () => {
+  test('returns Moroccan household units for ma:* dishes including expanded catalog', () => {
     const harira = getPortionPresets({ barcode: 'ma:harira', name: 'Harira marocaine, maison', servingQuantity: 100 });
     expect(harira.some((p) => p.label === '1 bol · 300 g' && p.grams === 300)).toBe(true);
 
     const amlou = getPortionPresets({ barcode: 'ma:amlou', name: 'Amlou', servingQuantity: 100 });
     expect(amlou.some((p) => p.label === '1 c. à s. · 15 g' && p.grams === 15)).toBe(true);
+
+    const dattes = getPortionPresets({ barcode: 'ma:dattes-medjool', name: 'Dattes marocaines', servingQuantity: 100 });
+    expect(dattes.some((p) => p.label === '1 datte · 24 g' && p.grams === 24)).toBe(true);
+
+    const sardines = getPortionPresets({ barcode: 'ma:sardines-grillees', name: 'Sardines grillées', servingQuantity: 100 });
+    expect(sardines.some((p) => p.label === '4 sardines · 120 g' && p.grams === 120)).toBe(true);
+
+    const meloui = getPortionPresets({ barcode: 'ma:meloui', name: 'Meloui', servingQuantity: 100 });
+    expect(meloui.some((p) => p.label === '1 pièce · 110 g' && p.grams === 110)).toBe(true);
   });
 
   test('returns contextual units for generic foods and deduplicates weights', () => {

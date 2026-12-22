@@ -26,6 +26,14 @@ function generateInternalBarcode() {
   return `${body}${check}`;
 }
 
+function validateFiberField(raw) {
+  const s = String(raw ?? '').trim();
+  if (s === '') return undefined;
+  const n = parseNumber(s);
+  if (!Number.isFinite(n) || n < 0 || n > 100) return 'Valeur invalide (0 à 100 g).';
+  return undefined;
+}
+
 function initialForm(existing, barcode, initialName) {
   if (existing) {
     const n = existing.nutriments || {};
@@ -34,7 +42,8 @@ function initialForm(existing, barcode, initialName) {
       brand: existing.brand || '',
       barcode: existing.barcode,
       servingQuantity: String(existing.servingQuantity || 100),
-      kcal: str(n.kcal), protein: str(n.protein), carbs: str(n.carbs), sugar: str(n.sugar), fat: str(n.fat), salt: str(n.salt),
+      kcal: str(n.kcal), protein: str(n.protein), carbs: str(n.carbs), sugar: str(n.sugar),
+      fiber: str(n.fiber), fat: str(n.fat), salt: str(n.salt),
     };
   }
   return {
@@ -42,7 +51,7 @@ function initialForm(existing, barcode, initialName) {
     brand: '',
     barcode: barcode || '',
     servingQuantity: '100',
-    kcal: '', protein: '', carbs: '', sugar: '', fat: '', salt: '',
+    kcal: '', protein: '', carbs: '', sugar: '', fiber: '', fat: '', salt: '',
   };
 }
 
@@ -66,10 +75,13 @@ export default function CreateProductScreen({ route, navigation }) {
   };
 
   const save = () => {
-    const found = validateProductForm(form);
+    const found = { ...validateProductForm(form) };
+    const fiberErr = validateFiberField(form.fiber);
+    if (fiberErr) found.fiber = fiberErr;
     setErrors(found);
     if (Object.keys(found).length > 0) { feedbackError(); return; }
     const code = form.barcode.trim();
+    const hasFiber = String(form.fiber ?? '').trim() !== '';
     feedbackSuccess();
     saveCustomProduct({
       barcode: code,
@@ -82,6 +94,7 @@ export default function CreateProductScreen({ route, navigation }) {
       nutriments: {
         kcal: num(form.kcal), protein: num(form.protein), carbs: num(form.carbs),
         fat: num(form.fat), sugar: num(form.sugar), salt: num(form.salt),
+        ...(hasFiber ? { fiber: num(form.fiber) } : {}),
       },
     });
     navigation.replace('ProductDetail', { barcode: code, mealType });
@@ -135,6 +148,7 @@ export default function CreateProductScreen({ route, navigation }) {
         {field('protein', 'Protéines (g)', numeric)}
         {field('carbs', 'Glucides (g)', numeric)}
         {field('sugar', 'dont sucres (g) — facultatif', numeric)}
+        {field('fiber', 'Fibres (g) — facultatif', numeric)}
         {field('fat', 'Lipides (g)', numeric)}
         {field('salt', 'Sel (g) — facultatif', numeric)}
         {errors.macros ? <Text style={[typography.footnote, { color: colors.overGoal, marginBottom: spacing.md }]}>{errors.macros}</Text> : null}

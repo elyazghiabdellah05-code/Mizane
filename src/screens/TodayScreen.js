@@ -33,7 +33,7 @@ export default function TodayScreen({ navigation, route }) {
   const { colors } = useTheme();
   const {
     goal, meals, combos, waterByDate, onboarded, toast,
-    setGoal, addMeal, removeMeal, setWater, saveCombo, removeCombo,
+    setGoal, addMeal, removeMeal, setWater, saveCombo, updateCombo, removeCombo,
     showToast, clearToast, completeOnboarding,
   } = useNutrition();
 
@@ -43,6 +43,13 @@ export default function TodayScreen({ navigation, route }) {
   const [quickOpen, setQuickOpen] = useState(false);
   const [combosOpen, setCombosOpen] = useState(false);
   const undoTimer = useRef(null);
+  const [scrollEnabled, setScrollEnabled] = useState(true);
+  const swipingIdsRef = useRef(new Set());
+  const handleSwipeChange = useCallback((id, active) => {
+    if (active) swipingIdsRef.current.add(id);
+    else swipingIdsRef.current.delete(id);
+    setScrollEnabled(swipingIdsRef.current.size === 0);
+  }, []);
 
   // Arrivée depuis l'Historique : on affiche le jour demandé (jamais un jour futur).
   const paramKey = route?.params?.dateKey;
@@ -126,6 +133,11 @@ export default function TodayScreen({ navigation, route }) {
     });
   };
 
+  const handleRenameCombo = (id, name) => {
+    Haptics.selectionAsync();
+    updateCombo({ id, name });
+  };
+
   const handleLogCombo = (combo, factor = 1) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const scaledItems = scaleComboItems(combo.items, factor);
@@ -154,7 +166,7 @@ export default function TodayScreen({ navigation, route }) {
     setUndoMeal(null);
   }, [undoMeal, addMeal]);
 
-  const handleQuickSubmit = ({ name, kcal, protein, mealType }) => {
+  const handleQuickSubmit = ({ name, kcal, protein, carbs = 0, fat = 0, mealType }) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     addMeal({
       id: `quick_${Date.now()}`,
@@ -162,7 +174,7 @@ export default function TodayScreen({ navigation, route }) {
       name,
       brand: 'Ajout rapide',
       grams: 100,
-      nutrients: { kcal, protein, carbs: 0, fat: 0, sugar: 0, salt: 0 },
+      nutrients: { kcal, protein, carbs, fat, sugar: 0, salt: 0 },
       loggedAt: timestampFor(dateKey),
       mealType,
     });
@@ -174,7 +186,7 @@ export default function TodayScreen({ navigation, route }) {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
       <OfflineBanner />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView scrollEnabled={scrollEnabled} contentContainerStyle={styles.content}>
         <View style={styles.dateBar}>
           <View style={styles.dateLeft}>
             <Text style={[typography.footnote, { color: colors.secondaryLabel }]}>{formatDateFr(dateKey)}</Text>
@@ -238,6 +250,7 @@ export default function TodayScreen({ navigation, route }) {
                 onAdd={() => openScanner(sec.key)}
                 onEditMeal={handleEditMeal}
                 onDeleteMeal={handleDeleteMeal}
+                onSwipeChange={handleSwipeChange}
               />
               <Rule weight="hairline" />
             </View>
@@ -266,7 +279,14 @@ export default function TodayScreen({ navigation, route }) {
         <Snackbar message={toast.message} />
       ) : null}
 
-      <CombosModal visible={combosOpen} combos={combos} onClose={() => setCombosOpen(false)} onLog={handleLogCombo} onRemove={removeCombo} />
+      <CombosModal
+        visible={combosOpen}
+        combos={combos}
+        onClose={() => setCombosOpen(false)}
+        onLog={handleLogCombo}
+        onRename={handleRenameCombo}
+        onRemove={removeCombo}
+      />
       <QuickAddModal visible={quickOpen} defaultMealType={mealTypeForNow()} onClose={() => setQuickOpen(false)} onSubmit={handleQuickSubmit} />
 
       <MacroCalculatorModal

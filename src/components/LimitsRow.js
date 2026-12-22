@@ -2,23 +2,21 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { dailyMicros } from '../utils/nutrition';
 import { spacing, typography } from '../theme/tokens';
 import Rule from './Rule';
 
 const SUGAR_CAP = 50;
 const SALT_CAP = 5;
+const FIBER_TARGET = 25;
 
 export default function LimitsRow({ meals = [] }) {
   const { colors } = useTheme();
-  const sugar = Math.round(
-    meals.reduce((sum, m) => sum + (Number(m.nutrients?.sugar) || 0), 0) * 10
-  ) / 10;
-  const salt = Math.round(
-    meals.reduce((sum, m) => sum + (Number(m.nutrients?.salt) || 0), 0) * 10
-  ) / 10;
+  const { sugar, salt, fiber } = dailyMicros(meals);
 
   const sugarOver = sugar > SUGAR_CAP;
   const saltOver = salt > SALT_CAP;
+  const fiberMet = fiber >= FIBER_TARGET;
 
   return (
     <View style={styles.wrap}>
@@ -26,7 +24,7 @@ export default function LimitsRow({ meals = [] }) {
         <View style={styles.item}>
           <Text style={[typography.footnote, { color: colors.secondaryLabel }]}>Sucre</Text>
           <View style={styles.valRow}>
-            {sugarOver && <Ionicons name="alert-circle-outline" size={14} color={colors.overGoal} />}
+            {sugarOver && <Ionicons name="alert-circle-outline" size={13} color={colors.overGoal} />}
             <Text
               style={[
                 typography.footnote,
@@ -34,14 +32,18 @@ export default function LimitsRow({ meals = [] }) {
                 { color: sugarOver ? colors.overGoal : colors.label },
               ]}
             >
-              {sugar} / {SUGAR_CAP} g{sugarOver ? ' (dépassé)' : ''}
+              {sugar} / {SUGAR_CAP} g
             </Text>
           </View>
+          {sugarOver ? (
+            <Text style={[typography.footnote, styles.badge, { color: colors.overGoal }]}>dépassé</Text>
+          ) : null}
         </View>
-        <View style={styles.item}>
+
+        <View style={[styles.item, styles.itemCenter]}>
           <Text style={[typography.footnote, { color: colors.secondaryLabel }]}>Sel</Text>
           <View style={styles.valRow}>
-            {saltOver && <Ionicons name="alert-circle-outline" size={14} color={colors.overGoal} />}
+            {saltOver && <Ionicons name="alert-circle-outline" size={13} color={colors.overGoal} />}
             <Text
               style={[
                 typography.footnote,
@@ -49,9 +51,31 @@ export default function LimitsRow({ meals = [] }) {
                 { color: saltOver ? colors.overGoal : colors.label },
               ]}
             >
-              {salt} / {SALT_CAP} g{saltOver ? ' (dépassé)' : ''}
+              {salt} / {SALT_CAP} g
             </Text>
           </View>
+          {saltOver ? (
+            <Text style={[typography.footnote, styles.badge, { color: colors.overGoal }]}>dépassé</Text>
+          ) : null}
+        </View>
+
+        <View style={[styles.item, styles.itemEnd]}>
+          <Text style={[typography.footnote, { color: colors.secondaryLabel }]}>Fibres</Text>
+          <View style={styles.valRow}>
+            {fiberMet && <Ionicons name="checkmark-circle-outline" size={13} color={colors.primary} />}
+            <Text
+              style={[
+                typography.footnote,
+                typography.tabular,
+                { color: fiberMet ? colors.primary : colors.label },
+              ]}
+            >
+              {fiber} / {FIBER_TARGET} g
+            </Text>
+          </View>
+          {fiberMet ? (
+            <Text style={[typography.footnote, styles.badge, { color: colors.primary }]}>atteint</Text>
+          ) : null}
         </View>
       </View>
       <Rule weight="hairline" />
@@ -64,8 +88,12 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: spacing.xs,
     paddingBottom: spacing.sm,
   },
-  item: { gap: 2 },
-  valRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  item: { flex: 1, gap: 2, alignItems: 'flex-start' },
+  itemCenter: { alignItems: 'center' },
+  itemEnd: { alignItems: 'flex-end' },
+  valRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  badge: { fontSize: 11, fontWeight: '600' },
 });
