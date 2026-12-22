@@ -7,6 +7,7 @@ import {
   PanResponder,
   AccessibilityInfo,
   LayoutAnimation,
+  Platform,
   StyleSheet,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -122,7 +123,7 @@ export default function MealRow({
   return (
     <View>
       <Pressable
-        accessibilityRole="button"
+        accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
         onPress={handlePress}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >

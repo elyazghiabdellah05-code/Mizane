@@ -8,12 +8,13 @@ Projet du cours de développement mobile (React Native).
 
 - Compte local (inscription, connexion, mot de passe salé + haché, verrouillage après 5 échecs, suppression du compte)
 - Introduction en 3 pages (une seule fois, revoir depuis le Profil)
-- **Aujourd'hui** : calories et macros du jour, repas par section (petit-déjeuner, déjeuner, dîner, collation), eau, ajout rapide, combos, navigation entre les jours
+- **Aujourd'hui** : calories et macros du jour, repas par section (petit-déjeuner, déjeuner, dîner, collation), eau, ajout rapide, combos, navigation entre les jours, **copie d'un jour entier** vers le jour affiché
 - **Scan** : code-barres (caméra + lampe), saisie manuelle, recherche par nom, favoris et récents
 - **Fiche produit** : Nutri-Score, valeurs pour 100 g / par portion, ingrédients, portion, type de repas, impact sur la journée
 - **Création de produit** personnel (stocké localement)
 - **Historique** : 7 / 28 jours, carte de chaleur, poids et objectif, aliments les plus fréquents, répartition des macros, **graphique des macros par jour** (barres empilées protéines / glucides / lipides)
 - **Profil** : objectifs (calculateur Mifflin-St Jeor), rappels locaux, thème clair/sombre, données de démonstration
+- **À propos** : version, équipe, encadrante, licence Open Food Facts (ODbL), points de confidentialité
 - **Export et sauvegarde** : export CSV, **export PDF** du profil et des repas (7 jours, 30 jours ou tout), **sauvegarde / restauration JSON** des données
 - File d'attente hors-ligne : un code scanné sans réseau est récupéré automatiquement au retour de la connexion
 
@@ -40,7 +41,7 @@ Scanner le QR code avec Expo Go. Au besoin : `npx expo start --tunnel`.
 npm test
 ```
 
-48 tests automatisés (9 suites) : validation, authentification, calculs nutritionnels, API, sauvegarde, graphique des macros, rapport PDF.
+57 tests automatisés (11 suites) : validation, authentification, calculs nutritionnels, API, sauvegarde, graphique des macros, rapport PDF, écran À propos, copie de repas.
 
 ## Générer un APK (EAS Build)
 
@@ -61,7 +62,7 @@ src/components/             composants réutilisables (today/, scan/, profile/�
 src/context/                Auth, Nutrition (reducer), Thème
 src/services/               Open Food Facts, notifications
 src/hooks/                  useProductLookup, useQueueSync
-src/utils/                  validation, calculs nutritionnels, sauvegarde (backup), graphique (macroChart), rapport PDF (pdfReport)
+src/utils/                  validation, calculs nutritionnels, sauvegarde (backup), graphique (macroChart), rapport PDF (pdfReport), copie de repas (copyMeals)
 src/storage/                clés de stockage, stockage sécurisé
 __tests__/                  tests Jest
 docs/                       documentation (technique, utilisateur, tests, équipe)

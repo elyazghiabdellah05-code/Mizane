@@ -1,6 +1,6 @@
 # Rapport de tests — Mizane
 
-## 1. Tests automatisés (Jest) — 48 tests, 9 suites
+## 1. Tests automatisés (Jest) — 57 tests, 11 suites
 
 | Suite | Ce qui est vérifié |
 |---|---|
@@ -12,9 +12,11 @@
 | `openFoodFacts.test.js` | transformation de la réponse API (Nutri-Score, ingrédients, nom par défaut, produit incomplet) |
 | `backup.test.js` | sauvegarde relue à l'identique, exclusion de la file d'attente et des rappels, refus des textes invalides ou de mauvaise version, repas invalide qui annule tout, eau bornée, clés dangereuses ignorées |
 | `macroChart.test.js` | hauteurs des barres empilées, ligne d'objectif, jour vide, valeurs invalides |
+| `about.test.js` | mention ODbL, équipe et encadrante renseignées, liens en https, version de l'application |
+| `copyMeals.test.js` | jours sources (avant le jour cible, 14 jours max), libellé « Hier », nouveaux identifiants, heure d'origine conservée, repas d'origine intacts |
 | `pdfReport.test.js` | échappement HTML, filtre de période, regroupement par jour, contenu du rapport, nom de produit piégé, rapport vide |
 
-Commande : `npm test`. Résultat à la livraison : **48/48 réussis**. Le bundle Android se génère sans erreur (`npx expo export --platform android`).
+Commande : `npm test`. Résultat à la livraison : **57/57 réussis**. Le bundle Android se génère sans erreur (`npx expo export --platform android`).
 
 ## 2. Tests manuels à exécuter sur téléphone (à cocher par le groupe)
 
@@ -47,6 +49,13 @@ Commande : `npm test`. Résultat à la livraison : **48/48 réussis**. Le bundle
 | 25 | Profil → Exporter en PDF, période 7 jours | PDF ouvert via le partage, jours et totaux corrects | ☐ |
 | 26 | Export PDF 30 jours et Tout | Les deux périodes fonctionnent | ☐ |
 | 27 | Export PDF sans repas | Texte « Aucun repas enregistré sur cette période » | ☐ |
+| 28 | Profil, tout en bas : À propos de Mizane | Version 1.0.0, 3 noms, encadrante, mention ODbL | ☐ |
+| 29 | Liens de la fenêtre À propos | Open Food Facts et ODbL s'ouvrent dans le navigateur | ☐ |
+| 30 | Aujourd'hui avec des repas dans les jours précédents | Bouton de copie visible à côté de Combos | ☐ |
+| 31 | Copier un jour depuis la liste | Tous ses repas ajoutés au jour affiché, message de confirmation, totaux mis à jour | ☐ |
+| 32 | Copier un jour sur un jour passé (flèche) | Repas ajoutés à ce jour-là, à l'heure d'origine | ☐ |
+| 33 | Compte sans repas | Bouton de copie absent, pas d'erreur | ☐ |
+| 34 | Version web : ouvrir Aujourd'hui | Plus d'erreur « bouton dans un bouton » dans le terminal | ☐ |
 
 ## 3. Limites connues
 - Les écrans n'ont pas été testés visuellement par automatisation : le tableau du §2 sert à le faire.

@@ -11,6 +11,9 @@
 - Eau : boutons +/−. Ajout rapide et combos pour les repas fréquents.
 - Flèches pour changer de jour (pas de jours futurs).
 
+### Copier un jour
+Si des repas existent dans les 14 jours précédents, un bouton à icône de copie apparaît en haut à droite, à côté de *Combos*. Touchez-le, choisissez un jour dans la liste (« Hier », puis les dates) : **tous** ses repas sont ajoutés à la journée affichée, à leur heure d'origine. Vous pouvez aussi afficher un jour passé avec la flèche et y copier un autre jour. Le bouton **Copier hier** de chaque section copie uniquement ce type de repas.
+
 ## Scanner un produit
 1. Onglet **Scan** : visez le code-barres (lampe disponible).
 2. Pas de caméra ? Saisissez le code (8 à 14 chiffres) ou cherchez par nom.
@@ -32,6 +35,9 @@ Objectifs (calculateur), objectif de poids, rappels (eau, repas), thème, change
 - **Exporter en PDF** : choisissez 7 jours, 30 jours ou Tout, puis *Créer le PDF*. Le rapport contient votre profil, vos objectifs, votre poids et vos repas jour par jour. Un menu de partage s'ouvre pour l'enregistrer ou l'envoyer.
 - **Sauvegarder mes données (JSON)** : le téléphone vous propose de partager un texte. Envoyez-le-vous (mail, note, messagerie) et conservez-le.
 - **Restaurer une sauvegarde** : collez ce texte dans la fenêtre puis *Restaurer*. Vos repas, produits, objectifs, poids et favoris actuels sont **remplacés** par ceux de la sauvegarde. Le mot de passe n'est jamais inclus.
+
+## À propos
+Tout en bas du Profil, *À propos de Mizane* affiche la version, l'équipe, l'encadrante, la mention de la licence **Open Food Facts (ODbL)** et un résumé de ce qui est fait pour protéger vos données.
 
 ## Problèmes fréquents
 | Problème | Solution |
