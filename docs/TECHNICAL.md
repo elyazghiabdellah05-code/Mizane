@@ -42,6 +42,9 @@ Paramètres : `Today {dateKey}`, `ScanMain {mealType}`, `ProductDetail {barcode,
 
 Chaque compte a son propre jeu de données ; supprimer un compte supprime son utilisateur, ses données, ses tentatives et sa session.
 
+### Sauvegarde et restauration (`src/utils/backup.js`)
+`buildBackup(state)` produit un JSON `{ app: 'mizane', version: 1, exportedAt, data }` avec objectifs, repas, produits, eau, favoris, poids, combos et objectif de poids. La file d'attente hors ligne, les rappels, les comptes et la session n'en font **pas** partie. `parseBackup(text)` valide tout (application, version, types, dates, valeurs), ignore les clés dangereuses (`__proto__`…) et renvoie soit des données propres, soit un message d'erreur en français ; une seule entrée invalide annule toute la restauration. L'action `RESTORE_BACKUP` du reducer remplace ensuite les données en conservant la file d'attente et les rappels du compte. Le partage utilise `Share` de React Native et la restauration un texte collé : aucune dépendance native ajoutée.
+
 ## 4. Authentification
 
 - mot de passe ≥ 8 caractères, confirmation à l'inscription ;
@@ -71,6 +74,18 @@ Hors-ligne : si le réseau est absent, le code est mis en file d'attente (`pendi
 - confirmations avant les actions destructrices (suppression de compte, remplacement par les données de démo).
 
 ## 7. Calculs
+
+### Graphique des macros (`src/utils/macroChart.js`, `src/components/MacroChart.js`)
+`buildMacroBars(days, goal, area)` convertit les totaux journaliers en hauteurs de segments (protéines, glucides, lipides en grammes). L'échelle est le maximum entre la plus grosse journée et l'objectif total ; les valeurs absentes ou négatives valent 0. Le composant dessine les barres avec des `View` et donne une description textuelle pour l'accessibilité.
+
+### Copie de repas (`src/utils/copyMeals.js`)
+`copySourceDays` liste les jours (14 jours avant le jour affiché, jamais le jour lui-même ni le futur) qui contiennent des repas, du plus récent au plus ancien, avec le nombre d'aliments et les kcal. `copyMealsToDay` renvoie de nouveaux repas (nouveaux identifiants `copyday_<horodatage>_<n>`) placés sur le jour cible à l'heure d'origine ; les repas d'origine ne sont pas modifiés. L'écran *Aujourd'hui* ajoute les copies avec `addMeal(…, { silent: true })` puis affiche un seul message.
+
+### Écran À propos (`src/components/profile/AboutModal.js`)
+Les textes, noms et liens sont dans `src/constants/about.js` ; la version est lue dans `app.json`. Les liens s'ouvrent avec `Linking.openURL`.
+
+### Rapport PDF (`src/utils/pdfReport.js`)
+`buildReportHtml` construit une page HTML (profil, objectifs, poids, résumé, un tableau par jour) à partir des repas de la période (`selectMeals`, `groupByDay`). Tout texte venant des produits est passé par `escapeHtml`. `expo-print` convertit le HTML en PDF (`printToFileAsync`) et `expo-sharing` ouvre le partage.
 
 Objectifs (Mifflin-St Jeor) : `BMR = 10·poids + 6,25·taille − 5·âge + 5 (homme) / −161 (femme)`, multiplié par le niveau d'activité, ajusté selon l'objectif (perte/maintien/prise), puis réparti en macros selon le plan choisi.
 

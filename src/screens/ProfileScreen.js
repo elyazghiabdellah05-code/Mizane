@@ -9,6 +9,7 @@ import GoalsSection from '../components/profile/GoalsSection';
 import PreferencesSection from '../components/profile/PreferencesSection';
 import DataSection from '../components/profile/DataSection';
 import AccountSection from '../components/profile/AccountSection';
+import AboutSection from '../components/profile/AboutSection';
 import Snackbar from '../components/today/Snackbar';
 import KeyboardDoneBar from '../components/KeyboardDoneBar';
 
@@ -38,6 +39,7 @@ export default function ProfileScreen({ navigation }) {
         <PreferencesSection onReplayIntro={() => navigation.navigate('Intro', { replay: true })} />
         <DataSection />
         <AccountSection />
+        <AboutSection />
       </ScrollView>
       <KeyboardDoneBar />
       </KeyboardAvoidingView>

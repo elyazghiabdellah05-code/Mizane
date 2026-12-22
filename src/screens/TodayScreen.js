@@ -20,6 +20,9 @@ import PrimaryButton from '../components/PrimaryButton';
 import QuickAddModal from '../components/today/QuickAddModal';
 import CombosModal from '../components/today/CombosModal';
 import Snackbar from '../components/today/Snackbar';
+import CopyDayModal from '../components/today/CopyDayModal';
+import BodyImpact3D from '../components/today/BodyImpact3D';
+import { copySourceDays, copyMealsToDay } from '../utils/copyMeals';
 
 // Date du jour affiché + heure actuelle : sert à horodater les ajouts sur le bon jour.
 function timestampFor(dateKey) {
@@ -42,6 +45,7 @@ export default function TodayScreen({ navigation, route }) {
   const [undoMeal, setUndoMeal] = useState(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [combosOpen, setCombosOpen] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
   const undoTimer = useRef(null);
   const [scrollEnabled, setScrollEnabled] = useState(true);
   const swipingIdsRef = useRef(new Set());
@@ -71,6 +75,7 @@ export default function TodayScreen({ navigation, route }) {
   const dayMeals = useMemo(() => meals.filter((m) => toDateKey(m.loggedAt) === dateKey), [meals, dateKey]);
   const prevDayMeals = useMemo(() => meals.filter((m) => toDateKey(m.loggedAt) === prevDateKey), [meals, prevDateKey]);
   const totals = useMemo(() => dailyTotals(dayMeals), [dayMeals]);
+  const copyDays = useMemo(() => copySourceDays(meals, dateKey), [meals, dateKey]);
 
   const shiftDay = (delta) => {
     const next = addDaysToKey(dateKey, delta);
@@ -110,6 +115,15 @@ export default function TodayScreen({ navigation, route }) {
       addMeal({ ...m, id: `copy_${tsBase}_${idx}`, loggedAt: timestampFor(dateKey) }, { silent: true });
     });
     showToast(`${prevDayMeals.length} aliment${prevDayMeals.length === 1 ? '' : 's'} copié${prevDayMeals.length === 1 ? '' : 's'} depuis la veille`);
+  };
+
+  const handleCopyDay = (sourceKey) => {
+    const source = meals.filter((m) => toDateKey(m.loggedAt) === sourceKey);
+    if (source.length === 0) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    copyMealsToDay(source, dateKey).forEach((m) => addMeal(m, { silent: true }));
+    setCopyOpen(false);
+    showToast(`\ aliment\ copi\u00e9\ sur ce jour`);
   };
 
   const handleSaveCombo = (slotTitle, slotMeals) => {
@@ -166,7 +180,7 @@ export default function TodayScreen({ navigation, route }) {
     setUndoMeal(null);
   }, [undoMeal, addMeal]);
 
-  const handleQuickSubmit = ({ name, kcal, protein, carbs = 0, fat = 0, mealType }) => {
+  const handleQuickSubmit = ({ name, kcal, protein = 0, carbs = 0, fat = 0, fiber = 0, sugar = 0, mealType }) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     addMeal({
       id: `quick_${Date.now()}`,
@@ -174,7 +188,7 @@ export default function TodayScreen({ navigation, route }) {
       name,
       brand: 'Ajout rapide',
       grams: 100,
-      nutrients: { kcal, protein, carbs, fat, sugar: 0, salt: 0 },
+      nutrients: { kcal, protein, carbs, fat, fiber, sugar, salt: 0 },
       loggedAt: timestampFor(dateKey),
       mealType,
     });
@@ -216,6 +230,16 @@ export default function TodayScreen({ navigation, route }) {
         <View style={styles.titleRow}>
           <Text style={[typography.largeTitle, { color: colors.label, flexShrink: 1 }]} numberOfLines={1}>{title}</Text>
           <View style={styles.headerBtns}>
+            {copyDays.length > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Copier un jour"
+                onPress={() => setCopyOpen(true)}
+                style={[styles.quickBtn, { borderColor: colors.primary }]}
+              >
+                <Ionicons name="copy-outline" size={14} color={colors.primary} />
+              </Pressable>
+            )}
             {combos.length > 0 && (
               <Pressable accessibilityRole="button" onPress={() => setCombosOpen(true)} style={[styles.quickBtn, { borderColor: colors.primary }]}>
                 <Ionicons name="bookmark-outline" size={14} color={colors.primary} />
@@ -233,6 +257,7 @@ export default function TodayScreen({ navigation, route }) {
         <MacroRows totals={totals} goal={goal} />
         <LimitsRow meals={dayMeals} />
         <WaterTracker cups={waterByDate[dateKey] || 0} onChange={(cups) => setWater(dateKey, cups)} />
+        <BodyImpact3D key={dateKey} totals={totals} goal={goal} waterCups={waterByDate[dateKey] || 0} />
 
         <Text style={[typography.footnote, styles.sectionLabel, { color: colors.secondaryLabel }]}>REPAS</Text>
         <Rule weight="regular" />
@@ -287,6 +312,7 @@ export default function TodayScreen({ navigation, route }) {
         onRename={handleRenameCombo}
         onRemove={removeCombo}
       />
+      <CopyDayModal visible={copyOpen} days={copyDays} targetKey={dateKey} onClose={() => setCopyOpen(false)} onPick={handleCopyDay} />
       <QuickAddModal visible={quickOpen} defaultMealType={mealTypeForNow()} onClose={() => setQuickOpen(false)} onSubmit={handleQuickSubmit} />
 
       <MacroCalculatorModal

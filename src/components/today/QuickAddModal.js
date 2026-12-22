@@ -64,6 +64,8 @@ export default function QuickAddModal({ visible, defaultMealType = 'snack', onCl
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
+  const [fiber, setFiber] = useState('');
+  const [sugar, setSugar] = useState('');
   const [mealType, setMealType] = useState(defaultMealType);
   const [errors, setErrors] = useState({});
 
@@ -85,6 +87,8 @@ export default function QuickAddModal({ visible, defaultMealType = 'snack', onCl
     setProtein('');
     setCarbs('');
     setFat('');
+    setFiber('');
+    setSugar('');
     setErrors({});
   };
 
@@ -103,8 +107,12 @@ export default function QuickAddModal({ visible, defaultMealType = 'snack', onCl
     const errs = { ...validateQuickAdd({ name, kcal, protein }) };
     const carbsErr = validateOptionalMacro(carbs);
     const fatErr = validateOptionalMacro(fat);
+    const fiberErr = validateOptionalMacro(fiber);
+    const sugarErr = validateOptionalMacro(sugar);
     if (carbsErr) errs.carbs = carbsErr;
     if (fatErr) errs.fat = fatErr;
+    if (fiberErr) errs.fiber = fiberErr;
+    if (sugarErr) errs.sugar = sugarErr;
 
     setErrors(errs);
     if (Object.keys(errs).length > 0) { feedbackError(); return; }
@@ -115,6 +123,8 @@ export default function QuickAddModal({ visible, defaultMealType = 'snack', onCl
       protein: optNum(protein),
       carbs: optNum(carbs),
       fat: optNum(fat),
+      fiber: optNum(fiber),
+      sugar: optNum(sugar),
       mealType,
     });
     reset();
@@ -140,6 +150,10 @@ export default function QuickAddModal({ visible, defaultMealType = 'snack', onCl
             <View style={styles.twoCol}>
               <FormField style={styles.col} label="Glucides (g)" value={carbs} onChangeText={setCarbs} keyboardType="decimal-pad" placeholder="facultatif" error={errors.carbs} />
               <FormField style={styles.col} label="Lipides (g)" value={fat} onChangeText={setFat} keyboardType="decimal-pad" placeholder="facultatif" error={errors.fat} />
+            </View>
+            <View style={styles.twoCol}>
+              <FormField style={styles.col} label="Fibres (g)" value={fiber} onChangeText={setFiber} keyboardType="decimal-pad" placeholder="facultatif" error={errors.fiber} />
+              <FormField style={styles.col} label="Sucres (g)" value={sugar} onChangeText={setSugar} keyboardType="decimal-pad" placeholder="facultatif" error={errors.sugar} />
             </View>
             {String(kcal).trim() === '' && estimatedKcal > 0 ? (
               <Pressable
