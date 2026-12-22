@@ -22,6 +22,7 @@ import Segmented from '../components/Segmented';
 import FormField from '../components/FormField';
 import PrimaryButton from '../components/PrimaryButton';
 import Snackbar from '../components/today/Snackbar';
+import MacroChart from '../components/MacroChart';
 import { feedbackError, feedbackSuccess } from '../utils/feedback';
 
 const BAR_AREA = 140;
@@ -297,6 +298,8 @@ export default function HistoryScreen({ navigation }) {
           <Rect x={stats.pPct} y="0" width={stats.cPct} height="10" fill={colors.secondaryLabel} />
           <Rect x={stats.pPct + stats.cPct} y="0" width={stats.fPct} height="10" fill={colors.label} />
         </Svg>
+
+        <MacroChart days={activeDays} goal={goal} />
 
         <Rule weight="regular" />
         <View style={styles.avgRow}>
