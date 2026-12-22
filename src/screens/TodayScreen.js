@@ -21,6 +21,7 @@ import QuickAddModal from '../components/today/QuickAddModal';
 import CombosModal from '../components/today/CombosModal';
 import Snackbar from '../components/today/Snackbar';
 import CopyDayModal from '../components/today/CopyDayModal';
+import BodyImpact3D from '../components/today/BodyImpact3D';
 import { copySourceDays, copyMealsToDay } from '../utils/copyMeals';
 
 // Date du jour affiché + heure actuelle : sert à horodater les ajouts sur le bon jour.
@@ -144,7 +145,16 @@ export default function TodayScreen({ navigation, route }) {
     setUndoMeal(null);
   }, [undoMeal, addMeal]);
 
-  const handleQuickSubmit = ({ name, kcal, protein, mealType }) => {
+  const handleQuickSubmit = ({
+    name,
+    kcal,
+    protein = 0,
+    carbs = 0,
+    fat = 0,
+    fiber = 0,
+    sugar = 0,
+    mealType,
+  }) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     addMeal({
       id: `quick_${Date.now()}`,
@@ -152,7 +162,7 @@ export default function TodayScreen({ navigation, route }) {
       name,
       brand: 'Ajout rapide',
       grams: 100,
-      nutrients: { kcal, protein, carbs: 0, fat: 0, sugar: 0, salt: 0 },
+      nutrients: { kcal, protein, carbs, fat, fiber, sugar, salt: 0 },
       loggedAt: timestampFor(dateKey),
       mealType,
     });
@@ -221,6 +231,7 @@ export default function TodayScreen({ navigation, route }) {
         <MacroRows totals={totals} goal={goal} />
         <LimitsRow meals={dayMeals} />
         <WaterTracker cups={waterByDate[dateKey] || 0} onChange={(cups) => setWater(dateKey, cups)} />
+        <BodyImpact3D key={dateKey} totals={totals} goal={goal} waterCups={waterByDate[dateKey] || 0} />
 
         <Text style={[typography.footnote, styles.sectionLabel, { color: colors.secondaryLabel }]}>REPAS</Text>
         <Rule weight="regular" />
