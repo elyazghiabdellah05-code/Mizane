@@ -61,6 +61,6 @@ describe('export CSV', () => {
     expect(header).toContain('sucres_g');
     expect(header).toContain('sel_g');
     expect(row).toContain('"\'@x"');
-    expect(row.endsWith(',8,1.2')).toBe(true);
+    expect(row.endsWith(',8,1.2,0')).toBe(true);
   });
 });

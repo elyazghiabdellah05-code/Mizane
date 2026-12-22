@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { useTheme } from '../context/ThemeContext';
 import { useNutrition } from '../context/NutritionContext';
 import { MEAL_TYPES, mealTypeForNow } from '../constants/meals';
-import { dailyTotals, toDateKey, addDaysToKey, dateFromKey, formatDateFr } from '../utils/nutrition';
+import { dailyTotals, toDateKey, addDaysToKey, dateFromKey, formatDateFr, scaleComboItems, comboTotals } from '../utils/nutrition';
 import { spacing, typography } from '../theme/tokens';
 import OfflineBanner from '../components/OfflineBanner';
 import CalorieFigure from '../components/CalorieFigure';
@@ -36,7 +36,7 @@ export default function TodayScreen({ navigation, route }) {
   const { colors } = useTheme();
   const {
     goal, meals, combos, waterByDate, onboarded, toast,
-    setGoal, addMeal, removeMeal, setWater, saveCombo, removeCombo,
+    setGoal, addMeal, removeMeal, setWater, saveCombo, updateCombo, removeCombo,
     showToast, clearToast, completeOnboarding,
   } = useNutrition();
 
@@ -47,6 +47,13 @@ export default function TodayScreen({ navigation, route }) {
   const [combosOpen, setCombosOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
   const undoTimer = useRef(null);
+  const [scrollEnabled, setScrollEnabled] = useState(true);
+  const swipingIdsRef = useRef(new Set());
+  const handleSwipeChange = useCallback((id, active) => {
+    if (active) swipingIdsRef.current.add(id);
+    else swipingIdsRef.current.delete(id);
+    setScrollEnabled(swipingIdsRef.current.size === 0);
+  }, []);
 
   // Arrivée depuis l'Historique : on affiche le jour demandé (jamais un jour futur).
   const paramKey = route?.params?.dateKey;
@@ -93,41 +100,69 @@ export default function TodayScreen({ navigation, route }) {
     const source = prevDayMeals.filter((m) => m.mealType === mealType);
     if (source.length === 0) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const tsBase = Date.now();
     source.forEach((m, idx) => {
-      addMeal({ ...m, id: `copy_${Date.now()}_${idx}`, loggedAt: timestampFor(dateKey) }, { silent: true });
+      addMeal({ ...m, id: `copy_${tsBase}_${idx}`, loggedAt: timestampFor(dateKey) }, { silent: true });
     });
     showToast(`${source.length} aliment${source.length === 1 ? '' : 's'} copié${source.length === 1 ? '' : 's'} depuis la veille`);
   };
 
-  // Copie tous les repas d'un autre jour vers le jour affiché.
+  const handleCopyAllYesterday = () => {
+    if (prevDayMeals.length === 0) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const tsBase = Date.now();
+    prevDayMeals.forEach((m, idx) => {
+      addMeal({ ...m, id: `copy_${tsBase}_${idx}`, loggedAt: timestampFor(dateKey) }, { silent: true });
+    });
+    showToast(`${prevDayMeals.length} aliment${prevDayMeals.length === 1 ? '' : 's'} copié${prevDayMeals.length === 1 ? '' : 's'} depuis la veille`);
+  };
+
   const handleCopyDay = (sourceKey) => {
     const source = meals.filter((m) => toDateKey(m.loggedAt) === sourceKey);
     if (source.length === 0) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     copyMealsToDay(source, dateKey).forEach((m) => addMeal(m, { silent: true }));
     setCopyOpen(false);
-    showToast(`${source.length} aliment${source.length === 1 ? '' : 's'} copié${source.length === 1 ? '' : 's'} sur ce jour`);
+    showToast(`\ aliment\ copi\u00e9\ sur ce jour`);
   };
 
   const handleSaveCombo = (slotTitle, slotMeals) => {
     if (!slotMeals || slotMeals.length === 0) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const preview = slotMeals
+      .slice(0, 2)
+      .map((m) => String(m.name || '').trim())
+      .filter(Boolean)
+      .join(', ');
+    const suffix = slotMeals.length > 2 ? ` +${slotMeals.length - 2}` : '';
+    const name = preview
+      ? `${slotTitle} · ${preview}${suffix}`
+      : `${slotTitle} (${slotMeals.length} aliment${slotMeals.length === 1 ? '' : 's'})`;
     saveCombo({
       id: `combo_${Date.now()}`,
-      name: `${slotTitle} (${slotMeals.length} aliment${slotMeals.length === 1 ? '' : 's'})`,
+      name,
       mealType: slotMeals[0].mealType,
-      totalKcal: slotMeals.reduce((sum, m) => sum + (m.nutrients?.kcal || 0), 0),
+      totalKcal: Math.round(slotMeals.reduce((sum, m) => sum + (Number(m.nutrients?.kcal) || 0), 0)),
       items: slotMeals.map(({ id, loggedAt, ...rest }) => rest),
     });
   };
 
-  const handleLogCombo = (combo) => {
+  const handleRenameCombo = (id, name) => {
+    Haptics.selectionAsync();
+    updateCombo({ id, name });
+  };
+
+  const handleLogCombo = (combo, factor = 1) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    combo.items.forEach((item, idx) => {
-      addMeal({ ...item, id: `combo_log_${Date.now()}_${idx}`, loggedAt: timestampFor(dateKey) }, { silent: true });
+    const scaledItems = scaleComboItems(combo.items, factor);
+    const scaledTotals = comboTotals(combo.items, factor);
+    const tsBase = Date.now();
+    scaledItems.forEach((item, idx) => {
+      addMeal({ ...item, id: `combo_log_${tsBase}_${idx}`, loggedAt: timestampFor(dateKey) }, { silent: true });
     });
     setCombosOpen(false);
-    showToast(`Combo « ${combo.name} » ajouté · ${combo.totalKcal} kcal`);
+    const labelSuffix = factor !== 1 ? ` (${String(factor).replace('.', ',')}×)` : '';
+    showToast(`Combo « ${combo.name} »${labelSuffix} ajouté · ${scaledTotals.kcal} kcal`);
   };
 
   const handleDeleteMeal = (meal) => {
@@ -145,16 +180,7 @@ export default function TodayScreen({ navigation, route }) {
     setUndoMeal(null);
   }, [undoMeal, addMeal]);
 
-  const handleQuickSubmit = ({
-    name,
-    kcal,
-    protein = 0,
-    carbs = 0,
-    fat = 0,
-    fiber = 0,
-    sugar = 0,
-    mealType,
-  }) => {
+  const handleQuickSubmit = ({ name, kcal, protein = 0, carbs = 0, fat = 0, fiber = 0, sugar = 0, mealType }) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     addMeal({
       id: `quick_${Date.now()}`,
@@ -174,7 +200,7 @@ export default function TodayScreen({ navigation, route }) {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
       <OfflineBanner />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView scrollEnabled={scrollEnabled} contentContainerStyle={styles.content}>
         <View style={styles.dateBar}>
           <View style={styles.dateLeft}>
             <Text style={[typography.footnote, { color: colors.secondaryLabel }]}>{formatDateFr(dateKey)}</Text>
@@ -249,6 +275,7 @@ export default function TodayScreen({ navigation, route }) {
                 onAdd={() => openScanner(sec.key)}
                 onEditMeal={handleEditMeal}
                 onDeleteMeal={handleDeleteMeal}
+                onSwipeChange={handleSwipeChange}
               />
               <Rule weight="hairline" />
             </View>
@@ -258,6 +285,14 @@ export default function TodayScreen({ navigation, route }) {
         {dayMeals.length === 0 && (
           <View style={styles.emptyBox}>
             <Text style={[typography.footnote, { color: colors.secondaryLabel }]}>Aucun repas enregistré ce jour-là.</Text>
+            {prevDayMeals.length > 0 && (
+              <PrimaryButton
+                title={`Copier toute la veille (${prevDayMeals.length} aliment${prevDayMeals.length === 1 ? '' : 's'})`}
+                variant="outline"
+                onPress={handleCopyAllYesterday}
+                style={{ width: '100%' }}
+              />
+            )}
             {isToday && <PrimaryButton title="Scanner un premier aliment" onPress={() => openScanner(mealTypeForNow())} style={{ width: '100%' }} />}
           </View>
         )}
@@ -269,7 +304,14 @@ export default function TodayScreen({ navigation, route }) {
         <Snackbar message={toast.message} />
       ) : null}
 
-      <CombosModal visible={combosOpen} combos={combos} onClose={() => setCombosOpen(false)} onLog={handleLogCombo} onRemove={removeCombo} />
+      <CombosModal
+        visible={combosOpen}
+        combos={combos}
+        onClose={() => setCombosOpen(false)}
+        onLog={handleLogCombo}
+        onRename={handleRenameCombo}
+        onRemove={removeCombo}
+      />
       <CopyDayModal visible={copyOpen} days={copyDays} targetKey={dateKey} onClose={() => setCopyOpen(false)} onPick={handleCopyDay} />
       <QuickAddModal visible={quickOpen} defaultMealType={mealTypeForNow()} onClose={() => setQuickOpen(false)} onSubmit={handleQuickSubmit} />
 
