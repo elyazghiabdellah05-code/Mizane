@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { View, Text, ScrollView, Keyboard, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Keyboard, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
@@ -73,6 +73,7 @@ export default function ScanScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={[typography.largeTitle, { color: colors.label }]}>Scan</Text>
         <Segmented
@@ -125,6 +126,7 @@ export default function ScanScreen({ route, navigation }) {
         )}
       </ScrollView>
       <KeyboardDoneBar />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

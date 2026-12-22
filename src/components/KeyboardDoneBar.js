@@ -8,17 +8,17 @@ export const KEYBOARD_ACCESSORY_ID = undefined;
 
 export default function KeyboardDoneBar() {
   const { colors } = useTheme();
-  const [kbHeight, setKbHeight] = useState(0);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
 
     const showSub = Keyboard.addListener(showEvent, (e) => {
-      setKbHeight(e.endCoordinates?.height || 0);
+      setVisible((e?.endCoordinates?.height ?? 1) > 0);
     });
     const hideSub = Keyboard.addListener(hideEvent, () => {
-      setKbHeight(0);
+      setVisible(false);
     });
 
     return () => {
@@ -27,10 +27,10 @@ export default function KeyboardDoneBar() {
     };
   }, []);
 
-  if (kbHeight <= 0) return null;
+  if (!visible) return null;
 
   return (
-    <View style={[styles.bar, { bottom: kbHeight, backgroundColor: colors.elevated }]}>
+    <View style={[styles.bar, { backgroundColor: colors.elevated }]}>
       <Rule weight="hairline" />
       <View style={styles.inner}>
         <Pressable
@@ -48,10 +48,7 @@ export default function KeyboardDoneBar() {
 
 const styles = StyleSheet.create({
   bar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    zIndex: 100,
+    width: '100%',
   },
   inner: {
     flexDirection: 'row',

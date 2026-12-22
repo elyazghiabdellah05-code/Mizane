@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -72,6 +72,7 @@ export default function CreateProductScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => navigation.goBack()} hitSlop={10} style={styles.back}>
           <Ionicons name="chevron-back" size={26} color={colors.label} />
@@ -104,6 +105,7 @@ export default function CreateProductScreen({ route, navigation }) {
         <PrimaryButton title="Enregistrer le produit" onPress={save} style={{ marginTop: spacing.sm }} />
       </ScrollView>
       <KeyboardDoneBar />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

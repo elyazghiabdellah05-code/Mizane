@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, Keyboard, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, Keyboard, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Rect, Polyline, Circle, Line } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -151,6 +151,7 @@ export default function HistoryScreen({ navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <OfflineBanner />
       <ScrollView
         contentContainerStyle={styles.content}
@@ -383,8 +384,9 @@ export default function HistoryScreen({ navigation }) {
           </>
         )}
       </ScrollView>
-      {toast ? <Snackbar message={toast.message} /> : null}
       <KeyboardDoneBar />
+      </KeyboardAvoidingView>
+      {toast ? <Snackbar message={toast.message} /> : null}
     </SafeAreaView>
   );
 }

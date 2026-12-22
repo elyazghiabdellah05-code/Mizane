@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Text, ScrollView, StyleSheet } from 'react-native';
+import { Text, ScrollView, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -25,6 +25,7 @@ export default function ProfileScreen({ navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={[typography.largeTitle, { color: colors.label }]}>Profil</Text>
         {user ? (
@@ -38,8 +39,9 @@ export default function ProfileScreen({ navigation }) {
         <DataSection />
         <AccountSection />
       </ScrollView>
-      {toast ? <Snackbar message={toast.message} /> : null}
       <KeyboardDoneBar />
+      </KeyboardAvoidingView>
+      {toast ? <Snackbar message={toast.message} /> : null}
     </SafeAreaView>
   );
 }
