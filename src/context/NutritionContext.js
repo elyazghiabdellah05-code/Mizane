@@ -221,6 +221,12 @@ function nutritionReducer(state, action) {
       return { ...state, toast: null };
     case 'SET_ONBOARDED':
       return { ...state, onboarded: true };
+    case 'RESTORE_BACKUP':
+      return {
+        ...state,
+        ...action.data,
+        toast: { id: Date.now(), message: `Sauvegarde restaurée : ${action.data.meals.length} repas` },
+      };
     case 'LOAD_DEMO':
       return {
         ...state,
@@ -292,6 +298,7 @@ export function NutritionProvider({ children }) {
   const clearToast = useCallback(() => dispatch({ type: 'CLEAR_TOAST' }), []);
   const completeOnboarding = useCallback(() => dispatch({ type: 'SET_ONBOARDED' }), []);
   const loadDemo = useCallback(() => dispatch({ type: 'LOAD_DEMO' }), []);
+  const restoreBackup = useCallback((data) => dispatch({ type: 'RESTORE_BACKUP', data }), []);
 
   const value = useMemo(
     () => ({
@@ -317,6 +324,7 @@ export function NutritionProvider({ children }) {
       clearToast,
       completeOnboarding,
       loadDemo,
+      restoreBackup,
     }),
     [
       state,
@@ -341,6 +349,7 @@ export function NutritionProvider({ children }) {
       clearToast,
       completeOnboarding,
       loadDemo,
+      restoreBackup,
     ]
   );
 
