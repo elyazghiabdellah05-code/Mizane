@@ -8,7 +8,7 @@ Filière : EMSI — S7 — Développement mobile (React Native)
 | Membre | GitHub | Rôle | Responsabilités principales |
 |---|---|---|---|
 | Abdellah El Yazghi | elyazghiabdellah05-code | Chef de groupe | Coordination, navigation (React Navigation), authentification, écran Profil, documentation |
-| Achraf Nasser-eddine | (pseudo à compléter) | Développeur | Scan, Fiche produit, Création de produit, API Open Food Facts |
+| Achraf Nasser-eddine | achrafnassereddine | Développeur | Scan, Fiche produit, Création de produit, API Open Food Facts |
 | Bilal (nom complet à compléter) | bilaldafir | Développeur | Aujourd'hui, Historique, Modifier le repas, tests |
 
 ## Fiche de tâches par étudiant
@@ -27,10 +27,10 @@ Consigne du cours : chaque membre doit pouvoir expliquer tout le code qu'il pré
 ### Achraf Nasser-eddine
 | Tâche | Fichiers | Dates | Commits |
 |---|---|---|---|
-| Scan (caméra, saisie manuelle, recherche, favoris et récents) | `src/screens/ScanScreen.js`, `src/components/scan/*` | | |
-| Fiche produit | `src/screens/ProductDetailScreen.js` | | |
+| Scan (caméra, saisie manuelle, recherche, favoris et récents) | `src/screens/ScanScreen.js`, `src/components/scan/*` | 21/12/2026 | `feat/achraf-scan-api` |
+| Fiche produit | `src/screens/ProductDetailScreen.js` | 21/12/2026 | `feat/achraf-scan-api` |
 | Création / modification de produit | `src/screens/CreateProductScreen.js` | | |
-| Service API et file d'attente hors-ligne | `src/services/openFoodFacts.js`, `src/hooks/useProductLookup.js`, `useQueueSync.js` | | |
+| Service API et file d'attente hors-ligne | `src/services/openFoodFacts.js`, `src/hooks/useProductLookup.js`, `useQueueSync.js` | 21/12/2026 | `feat/achraf-scan-api` |
 
 ### Bilal
 | Tâche | Fichiers | Dates | Commits |
