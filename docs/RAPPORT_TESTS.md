@@ -23,7 +23,7 @@
 | `microsAndStreak.test.js` | cumul sucres / sel / fibres avec filtre de date, série de jours consécutifs |
 | `bodyImpact3D.test.js` | couleur des zones de la vue 3D selon le pourcentage de l'objectif ou de la limite |
 
-Commande : `npm test`. Résultat à la livraison : **85/85 réussis**. Le bundle Android se génère sans erreur (`npx expo export --platform android`).
+Commande : `npm test`. Résultat à la livraison : **85/85 réussis** (vérifié sur `main` après la PR n°10, sur deux ordinateurs). Aucun test automatisé ne couvre encore les exercices, le bilan du jour (`dailyBalance`) ni la vue Analytics (`analytics`) : ils sont couverts par les tests manuels 42 à 47. Le bundle Android se génère sans erreur (`npx expo export --platform android`).
 
 ## 2. Tests manuels à exécuter sur téléphone (à cocher par le groupe)
 
@@ -70,8 +70,16 @@ Commande : `npm test`. Résultat à la livraison : **85/85 réussis**. Le bundle
 | 39 | Glisser un repas vers la gauche | Confirmation avant suppression ; annuler le conserve | ☐ |
 | 40 | Aujourd'hui : corps 3D, changer de couche et simuler des protéines | Couleurs de la zone mises à jour, rien d'enregistré | ☐ |
 | 41 | Corps 3D sur un appareil sans WebGL | Repli SVG affiché, pas de plantage | ☐ |
+| 42 | Onglet Exercices avec connexion | Liste d'exercices avec images ; recherche « squat » et filtre par muscle fonctionnent | ☐ |
+| 43 | Onglet Exercices en mode avion (première ouverture) | Message « Impossible de charger les exercices », pas de plantage | ☐ |
+| 44 | Choisir un exercice, durée 30 min, ajouter | Message de confirmation avec la durée et les kcal estimées | ☐ |
+| 45 | Retour sur Aujourd'hui | Section EXERCICE avec la séance, carte Bilan du jour : repas − exercices = net, état déficit / objectif atteint / surplus cohérent | ☐ |
+| 46 | Supprimer la séance (croix) | Séance retirée, bilan recalculé | ☐ |
+| 47 | Historique → Advanced, 7 puis 28 jours | Trois graphiques (calories, macros, poids) ; sélecteur Classique / Advanced sans perte de saisie | ☐ |
 
 ## 3. Limites connues
 - Les écrans n'ont pas été testés visuellement par automatisation : le tableau du §2 sert à le faire.
 - Les rappels sont limités dans Expo Go sur Android.
+- Les exercices, le bilan du jour et la vue Analytics n'ont pas encore de tests automatisés (tests manuels 42 à 47).
+- Les séances d'exercice sont communes à tous les comptes de l'appareil et absentes des sauvegardes et exports.
 - Open Food Facts : la qualité des données dépend des contributeurs ; certains produits n'ont pas de calories (écran « incomplet »).
