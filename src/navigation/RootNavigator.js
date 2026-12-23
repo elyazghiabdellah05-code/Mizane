@@ -15,8 +15,9 @@ import ScanScreen from '../screens/ScanScreen';
 import ProductDetailScreen from '../screens/ProductDetailScreen';
 import CreateProductScreen from '../screens/CreateProductScreen';
 import EditMealScreen from '../screens/EditMealScreen';
-import HistoryScreen from '../screens/HistoryScreen';
+import HistoryTabScreen from '../screens/HistoryTabScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import ExercisesScreen from '../screens/ExercisesScreen';
 
 const AuthStack = createNativeStackNavigator();
 const RootStack = createNativeStackNavigator();
@@ -38,6 +39,7 @@ const TAB_ICONS = {
   Today: 'calendar-outline',
   Scan: 'scan-outline',
   History: 'bar-chart-outline',
+  Exercises: 'barbell-outline',
   Profile: 'person-outline',
 };
 
@@ -45,6 +47,7 @@ const TAB_LABELS = {
   Today: "Aujourd'hui",
   Scan: 'Scan',
   History: 'Historique',
+  Exercises: 'Exercices',
   Profile: 'Profil',
 };
 
@@ -63,7 +66,8 @@ function MainTabs() {
     >
       <Tabs.Screen name="Today" component={TodayScreen} />
       <Tabs.Screen name="Scan" component={ScanNavigator} />
-      <Tabs.Screen name="History" component={HistoryScreen} />
+      <Tabs.Screen name="History" component={HistoryTabScreen} />
+      <Tabs.Screen name="Exercises" component={ExercisesScreen} />
       <Tabs.Screen name="Profile" component={ProfileScreen} />
     </Tabs.Navigator>
   );

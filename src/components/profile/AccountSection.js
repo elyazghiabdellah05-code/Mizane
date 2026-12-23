@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Alert, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNutrition } from '../../context/NutritionContext';
@@ -10,6 +10,7 @@ import FormField from '../FormField';
 import PrimaryButton from '../PrimaryButton';
 import FormModal from './FormModal';
 import { SectionTitle, Row } from './ProfileParts';
+import { showAlert } from '../../utils/alert';
 
 export default function AccountSection() {
   const { colors } = useTheme();
@@ -70,7 +71,7 @@ export default function AccountSection() {
   };
 
   const askSignOut = () => {
-    Alert.alert('Se déconnecter', 'Vos données restent sur cet appareil.', [
+    showAlert('Se déconnecter', 'Vos données restent sur cet appareil.', [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Se déconnecter', onPress: signOut },
     ]);

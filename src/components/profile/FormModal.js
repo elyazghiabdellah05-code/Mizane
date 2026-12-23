@@ -21,8 +21,8 @@ export default function FormModal({
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
-        <KeyboardAvoidingView style={styles.root} enabled={Platform.OS !== 'ios'}>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+        <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <Text style={[typography.title, { color: colors.label }]}>{title}</Text>
             {description ? (
               <Text style={[typography.body, styles.desc, { color: colors.secondaryLabel }]}>{description}</Text>

@@ -15,26 +15,7 @@ import KeyboardDoneBar from '../components/KeyboardDoneBar';
 const str = (v) => (v === undefined || v === null || v === 0 ? '' : String(v));
 const num = (v) => (String(v ?? '').trim() === '' ? 0 : parseNumber(v));
 
-function generateInternalBarcode() {
-  // Préfixe interne GS1 « 200 » + 9 chiffres + clé de contrôle EAN-13 valide.
-  const body = `200${String(Date.now()).slice(-9).padStart(9, '0')}`;
-  let sum = 0;
-  for (let i = 0; i < 12; i += 1) {
-    sum += Number(body[i]) * (i % 2 === 0 ? 1 : 3);
-  }
-  const check = (10 - (sum % 10)) % 10;
-  return `${body}${check}`;
-}
-
-function validateFiberField(raw) {
-  const s = String(raw ?? '').trim();
-  if (s === '') return undefined;
-  const n = parseNumber(s);
-  if (!Number.isFinite(n) || n < 0 || n > 100) return 'Valeur invalide (0 à 100 g).';
-  return undefined;
-}
-
-function initialForm(existing, barcode, initialName) {
+function initialForm(existing, barcode) {
   if (existing) {
     const n = existing.nutriments || {};
     return {
@@ -42,46 +23,31 @@ function initialForm(existing, barcode, initialName) {
       brand: existing.brand || '',
       barcode: existing.barcode,
       servingQuantity: String(existing.servingQuantity || 100),
-      kcal: str(n.kcal), protein: str(n.protein), carbs: str(n.carbs), sugar: str(n.sugar),
-      fiber: str(n.fiber), fat: str(n.fat), salt: str(n.salt),
+      kcal: str(n.kcal), protein: str(n.protein), carbs: str(n.carbs), sugar: str(n.sugar), fat: str(n.fat), salt: str(n.salt),
     };
   }
-  return {
-    name: initialName ? String(initialName).trim() : '',
-    brand: '',
-    barcode: barcode || '',
-    servingQuantity: '100',
-    kcal: '', protein: '', carbs: '', sugar: '', fiber: '', fat: '', salt: '',
-  };
+  return { name: '', brand: '', barcode: barcode || '', servingQuantity: '100', kcal: '', protein: '', carbs: '', sugar: '', fat: '', salt: '' };
 }
 
 export default function CreateProductScreen({ route, navigation }) {
   const { colors } = useTheme();
   const { products, saveCustomProduct } = useNutrition();
-  const { barcode, mealType, editBarcode, initialName } = route.params || {};
+  const { barcode, mealType, editBarcode } = route.params || {};
   const existing = products[editBarcode || barcode];
   const editing = Boolean(editBarcode);
 
-  const [form, setForm] = useState(() => initialForm(existing, barcode, initialName));
+  const [form, setForm] = useState(() => initialForm(existing, barcode));
   const [errors, setErrors] = useState({});
   const set = (key) => (value) => {
     setForm((f) => ({ ...f, [key]: value }));
     if (errors[key] || errors.macros) setErrors((e) => ({ ...e, [key]: undefined, macros: undefined }));
   };
 
-  const handleGenerateBarcode = () => {
-    Haptics.selectionAsync();
-    set('barcode')(generateInternalBarcode());
-  };
-
   const save = () => {
-    const found = { ...validateProductForm(form) };
-    const fiberErr = validateFiberField(form.fiber);
-    if (fiberErr) found.fiber = fiberErr;
+    const found = validateProductForm(form);
     setErrors(found);
     if (Object.keys(found).length > 0) { feedbackError(); return; }
     const code = form.barcode.trim();
-    const hasFiber = String(form.fiber ?? '').trim() !== '';
     feedbackSuccess();
     saveCustomProduct({
       barcode: code,
@@ -94,7 +60,6 @@ export default function CreateProductScreen({ route, navigation }) {
       nutriments: {
         kcal: num(form.kcal), protein: num(form.protein), carbs: num(form.carbs),
         fat: num(form.fat), sugar: num(form.sugar), salt: num(form.salt),
-        ...(hasFiber ? { fiber: num(form.fiber) } : {}),
       },
     });
     navigation.replace('ProductDetail', { barcode: code, mealType });
@@ -107,14 +72,14 @@ export default function CreateProductScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS !== 'ios'}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => navigation.goBack()} hitSlop={10} style={styles.back}>
           <Ionicons name="chevron-back" size={26} color={colors.label} />
           <Text style={[typography.body, { color: colors.label }]}>Retour</Text>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={[typography.largeTitle, { color: colors.label }]}>{editing ? 'Modifier le produit' : 'Créer un produit'}</Text>
         <Text style={[typography.footnote, { color: colors.secondaryLabel, marginVertical: spacing.sm }]}>
           Les valeurs nutritionnelles sont à saisir pour 100 g.
@@ -125,22 +90,7 @@ export default function CreateProductScreen({ route, navigation }) {
         {field('barcode', 'Code-barres', {
           keyboardType: 'number-pad', maxLength: 14, editable: !editing,
           onChangeText: (t) => set('barcode')(t.replace(/\D/g, '')),
-          style: !editing && !form.barcode ? { marginBottom: spacing.xs } : undefined,
         })}
-        {!editing && !form.barcode ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Générer un code-barres interne"
-            onPress={handleGenerateBarcode}
-            hitSlop={6}
-            style={styles.genBtn}
-          >
-            <Ionicons name="barcode-outline" size={16} color={colors.primary} />
-            <Text style={[typography.footnote, { color: colors.primary, fontWeight: '600' }]}>
-              Pas de code-barres ? Générer un code interne
-            </Text>
-          </Pressable>
-        ) : null}
         {field('servingQuantity', 'Portion (g)', numeric)}
 
         <Text style={[typography.headline, styles.section, { color: colors.label }]}>Pour 100 g</Text>
@@ -148,7 +98,6 @@ export default function CreateProductScreen({ route, navigation }) {
         {field('protein', 'Protéines (g)', numeric)}
         {field('carbs', 'Glucides (g)', numeric)}
         {field('sugar', 'dont sucres (g) — facultatif', numeric)}
-        {field('fiber', 'Fibres (g) — facultatif', numeric)}
         {field('fat', 'Lipides (g)', numeric)}
         {field('salt', 'Sel (g) — facultatif', numeric)}
         {errors.macros ? <Text style={[typography.footnote, { color: colors.overGoal, marginBottom: spacing.md }]}>{errors.macros}</Text> : null}
@@ -167,11 +116,4 @@ const styles = StyleSheet.create({
   back: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
   section: { marginTop: spacing.md, marginBottom: spacing.sm },
-  genBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginBottom: spacing.md,
-    minHeight: 32,
-  },
 });

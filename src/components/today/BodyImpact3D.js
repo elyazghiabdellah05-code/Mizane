@@ -274,9 +274,7 @@ export default function BodyImpact3D({
             })}
           </View>
 
-          <Text style={[typography.footnote, { color: colors.secondaryLabel, marginTop: spacing.sm, fontWeight: '600' }]}>
-            Simulation rapide
-          </Text>
+          
           <View style={styles.simRow}>
             <Pressable
               accessibilityRole="button"

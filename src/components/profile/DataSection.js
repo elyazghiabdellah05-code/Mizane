@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Share, Alert } from 'react-native';
+import { View, Share } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
@@ -11,6 +11,7 @@ import { buildReportHtml } from '../../utils/pdfReport';
 import RestoreModal from './RestoreModal';
 import PdfExportModal from './PdfExportModal';
 import { SectionTitle, Row } from './ProfileParts';
+import { showAlert } from '../../utils/alert';
 
 export default function DataSection() {
   const nutrition = useNutrition();
@@ -45,7 +46,7 @@ export default function DataSection() {
     try {
       await Share.share({ message: buildBackup(nutrition), title: 'Sauvegarde Mizane' });
     } catch {
-      Alert.alert('Sauvegarde impossible', 'Le partage a échoué. Réessayez.');
+      showAlert('Sauvegarde impossible', 'Le partage a échoué. Réessayez.');
     }
   };
 
@@ -62,12 +63,12 @@ export default function DataSection() {
     try {
       await Share.share({ message: buildCsv(meals), title: 'Export Mizane' });
     } catch {
-      Alert.alert('Export impossible', 'Le partage du fichier a échoué. Réessayez.');
+      showAlert('Export impossible', 'Le partage du fichier a échoué. Réessayez.');
     }
   };
 
   const confirmDemo = () => {
-    Alert.alert(
+    showAlert(
       'Charger les données de démonstration ?',
       'Vos repas actuels seront remplacés par 7 jours d’exemples.',
       [

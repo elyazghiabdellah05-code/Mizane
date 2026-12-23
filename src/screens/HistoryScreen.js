@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, Pressable, ScrollView, Keyboard, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Rect, Polyline, Circle, Line } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,7 +11,6 @@ import {
   toDateKey,
   dateFromKey,
   formatMonthDayFr,
-  computeStreak,
 } from '../utils/nutrition';
 import { computeStats } from '../utils/mealMath';
 import { validateWeight, parseNumber } from '../utils/validation';
@@ -53,6 +52,7 @@ export default function HistoryScreen({ navigation }) {
     return () => clearTimeout(t);
   }, [toast, clearToast]);
 
+  const today = new Date();
   const endDate = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() - weekOffset * 7);
@@ -63,16 +63,6 @@ export default function HistoryScreen({ navigation }) {
   const month = useMemo(() => weeklyTotals(meals, 28, new Date()), [meals]);
   const activeDays = range === '7' ? week : month;
   const stats = useMemo(() => computeStats(activeDays, goal.kcal), [activeDays, goal.kcal]);
-  const streak = useMemo(() => computeStreak(meals, toDateKey(new Date())), [meals]);
-
-  const avgFiber = useMemo(() => {
-    const activeSet = new Set(activeDays.filter((d) => d.kcal > 0).map((d) => d.dateKey));
-    if (activeSet.size === 0) return 0;
-    const totalFiber = meals.reduce((sum, m) => (
-      activeSet.has(toDateKey(m.loggedAt)) ? sum + (Number(m.nutrients?.fiber) || 0) : sum
-    ), 0);
-    return Math.round((totalFiber / activeSet.size) * 10) / 10;
-  }, [meals, activeDays]);
 
   const maxKcal = Math.max(goal.kcal, ...week.map((d) => d.kcal), 1);
   const goalY = BAR_AREA - Math.round((goal.kcal / maxKcal) * BAR_AREA);
@@ -162,12 +152,12 @@ export default function HistoryScreen({ navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS !== 'ios'}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <OfflineBanner />
       <ScrollView
         contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
-        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         <Text style={[typography.largeTitle, styles.title, { color: colors.label }]}>Historique</Text>
         <Segmented options={RANGES} value={range} onChange={(k) => { Haptics.selectionAsync(); setRange(k); }} />
@@ -200,7 +190,6 @@ export default function HistoryScreen({ navigation }) {
         <Rule weight="thick" />
         <Text style={[typography.footnote, typography.tabular, styles.summary, { color: colors.secondaryLabel }]}>
           {stats.loggedDays}/{periodDays} jours renseignés · {stats.onTrackDays} dans l’objectif
-          {streak > 0 ? ` · ${streak} j de suite` : ''}
         </Text>
 
         {range === '7' ? (
@@ -302,7 +291,6 @@ export default function HistoryScreen({ navigation }) {
         </View>
         <Text style={[typography.footnote, typography.tabular, styles.avgMacros, { color: colors.secondaryLabel }]}>
           Protéines {stats.protein} g ({stats.pPct} %) · Glucides {stats.carbs} g ({stats.cPct} %) · Lipides {stats.fat} g ({stats.fPct} %)
-          {avgFiber > 0 ? ` · Fibres ${avgFiber} g` : ''}
         </Text>
         <Svg width="100%" height="10" viewBox="0 0 100 10" preserveAspectRatio="none" style={{ marginBottom: spacing.md }}>
           <Rect x="0" y="0" width="100" height="10" fill={colors.hairline} />

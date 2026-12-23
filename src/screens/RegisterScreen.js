@@ -80,8 +80,8 @@ export default function RegisterScreen({ navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
-      <KeyboardAvoidingView style={styles.flex} enabled={Platform.OS !== 'ios'}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Text style={[typography.largeTitle, { color: colors.label }]}>Créer un compte</Text>
           <Text style={[typography.body, styles.subtitle, { color: colors.secondaryLabel }]}>
             Vos données restent sur cet appareil.

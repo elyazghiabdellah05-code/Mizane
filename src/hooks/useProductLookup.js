@@ -2,67 +2,6 @@ import { useEffect, useState, useCallback } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import { useNutrition } from '../context/NutritionContext';
 import { fetchProductByBarcode } from '../services/openFoodFacts';
-import { getOfflineProduct, isOfflineId } from '../data/offlineCatalog';
-
-export function resolveLocalLookup(barcode, products = {}) {
-  const clean = String(barcode || '').trim();
-  if (!clean) {
-    return { clean: '', state: { product: null, status: 'idle', reason: null } };
-  }
-
-  const offlineItem = getOfflineProduct(clean);
-  if (offlineItem) {
-    return {
-      clean,
-      state: {
-        product: offlineItem,
-        status: offlineItem.incomplete ? 'error' : 'success',
-        reason: offlineItem.incomplete ? 'INCOMPLETE' : null,
-      },
-    };
-  }
-  if (isOfflineId(clean)) {
-    return { clean, state: { product: null, status: 'error', reason: 'NOT_FOUND' } };
-  }
-
-  const cached = products[clean];
-  if (cached) {
-    return {
-      clean,
-      state: {
-        product: cached,
-        status: cached.incomplete ? 'error' : 'success',
-        reason: cached.incomplete ? 'INCOMPLETE' : null,
-      },
-    };
-  }
-
-  return { clean, state: null };
-}
-
-export async function resolveRemoteLookup(clean, { fetchNetInfo, fetchRemote, cacheProduct, queueLookup }) {
-  const net = await fetchNetInfo();
-  const offline = net.isConnected === false || net.isInternetReachable === false;
-  if (offline) {
-    queueLookup(clean);
-    return { product: null, status: 'queued', reason: 'NETWORK' };
-  }
-
-  const result = await fetchRemote(clean);
-  if (result.ok) {
-    cacheProduct(result.product);
-    return { product: result.product, status: 'success', reason: null };
-  }
-  if (result.reason === 'INCOMPLETE' && result.product) {
-    cacheProduct(result.product);
-    return { product: result.product, status: 'error', reason: 'INCOMPLETE' };
-  }
-  if (result.reason === 'NETWORK') {
-    queueLookup(clean);
-    return { product: null, status: 'queued', reason: 'NETWORK' };
-  }
-  return { product: null, status: 'error', reason: result.reason };
-}
 
 export function useProductLookup(barcode) {
   const { products, cacheProduct, queueLookup } = useNutrition();
@@ -78,9 +17,19 @@ export function useProductLookup(barcode) {
   }, []);
 
   useEffect(() => {
-    const { clean, state: localState } = resolveLocalLookup(barcode, products);
-    if (localState) {
-      setState(localState);
+    const clean = String(barcode || '').trim();
+    if (!clean) {
+      setState({ product: null, status: 'idle', reason: null });
+      return undefined;
+    }
+
+    const cached = products[clean];
+    if (cached) {
+      setState({
+        product: cached,
+        status: cached.incomplete ? 'error' : 'success',
+        reason: cached.incomplete ? 'INCOMPLETE' : null,
+      });
       return undefined;
     }
 
@@ -88,17 +37,31 @@ export function useProductLookup(barcode) {
     setState({ product: null, status: 'loading', reason: null });
 
     (async () => {
-      const next = await resolveRemoteLookup(clean, {
-        fetchNetInfo: () => NetInfo.fetch(),
-        fetchRemote: fetchProductByBarcode,
-        cacheProduct: (product) => {
-          if (active) cacheProduct(product);
-        },
-        queueLookup: (code) => {
-          queueLookup(code);
-        },
-      });
-      if (active) setState(next);
+      const net = await NetInfo.fetch();
+      const offline = net.isConnected === false || net.isInternetReachable === false;
+      if (offline) {
+        queueLookup(clean);
+        if (active) {
+          setState({ product: null, status: 'queued', reason: 'NETWORK' });
+        }
+        return;
+      }
+
+      const result = await fetchProductByBarcode(clean);
+      if (!active) return;
+
+      if (result.ok) {
+        cacheProduct(result.product);
+        setState({ product: result.product, status: 'success', reason: null });
+      } else if (result.reason === 'INCOMPLETE' && result.product) {
+        cacheProduct(result.product);
+        setState({ product: result.product, status: 'error', reason: 'INCOMPLETE' });
+      } else if (result.reason === 'NETWORK') {
+        queueLookup(clean);
+        setState({ product: null, status: 'queued', reason: 'NETWORK' });
+      } else {
+        setState({ product: null, status: 'error', reason: result.reason });
+      }
     })();
 
     return () => {

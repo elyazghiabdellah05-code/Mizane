@@ -1,15 +1,13 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { View, Text, ScrollView, Pressable, ActivityIndicator, Alert, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, ScrollView, Pressable, ActivityIndicator, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { useNutrition } from '../context/NutritionContext';
 import { useProductLookup } from '../hooks/useProductLookup';
-import { OFFLINE_SOURCES } from '../data/offlineCatalog';
 import { MEAL_TYPES, mealTypeForNow } from '../constants/meals';
 import { scaleNutriments, dailyTotals, toDateKey } from '../utils/nutrition';
-import { getPortionPresets } from '../utils/portions';
 import { validateGrams, parseNumber } from '../utils/validation';
 import { spacing, typography } from '../theme/tokens';
 import ProductAvatar from '../components/ProductAvatar';
@@ -18,6 +16,7 @@ import PrimaryButton from '../components/PrimaryButton';
 import FormField from '../components/FormField';
 import Segmented from '../components/Segmented';
 import KeyboardDoneBar from '../components/KeyboardDoneBar';
+import { showAlert } from '../utils/alert';
 
 const ERROR_TEXT = {
   NOT_FOUND: ['Produit introuvable', "Ce code-barres n'existe pas dans Open Food Facts."],
@@ -52,7 +51,6 @@ export default function ProductDetailScreen({ route, navigation }) {
   const gramsError = validateGrams(grams);
   const g = gramsError ? 0 : parseNumber(grams);
   const result = useMemo(() => (product ? scaleNutriments(product.nutriments, g) : null), [product, g]);
-  const presets = useMemo(() => (product ? getPortionPresets(product) : []), [product]);
   const today = useMemo(() => dailyTotals(meals, toDateKey()), [meals]);
 
   const goBack = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('ScanMain'));
@@ -112,12 +110,9 @@ export default function ProductDetailScreen({ route, navigation }) {
     row('Glucides', n.carbs, portion.carbs, 'g'),
     row('dont sucres', n.sugar, portion.sugar, 'g'),
     row('Lipides', n.fat, portion.fat, 'g'),
-    ...(Number(n.fiber) > 0 ? [row('Fibres', n.fiber, portion.fiber ?? 0, 'g')] : []),
     row('Sel', n.salt, portion.salt, 'g'),
   ];
-  const sourceMeta = Object.values(OFFLINE_SOURCES).find((src) =>
-    String(product.barcode || '').startsWith(src.prefix)
-  );
+  const presets = [...new Set([50, 100, 150, 200, Math.round(product.servingQuantity || 100)])].sort((a, b) => a - b);
   const step = (d) => {
     const next = Math.max(1, Math.min(5000, Math.round((gramsError ? 100 : g) + d)));
     setGrams(String(next));
@@ -143,7 +138,7 @@ export default function ProductDetailScreen({ route, navigation }) {
   };
 
   const confirmDelete = () =>
-    Alert.alert('Supprimer ce produit ?', 'Il sera retiré de vos produits et favoris. Votre journal n’est pas modifié.', [
+    showAlert('Supprimer ce produit ?', 'Il sera retiré de vos produits et favoris. Votre journal n’est pas modifié.', [
       { text: 'Annuler', style: 'cancel' },
       {
         text: 'Supprimer',
@@ -157,9 +152,9 @@ export default function ProductDetailScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS !== 'ios'}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {Header}
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <View style={styles.titleRow}>
           <ProductAvatar uri={product.imageUrl} size={72} />
           <View style={{ flex: 1 }}>
@@ -230,12 +225,6 @@ export default function ProductDetailScreen({ route, navigation }) {
           </View>
         ))}
 
-        {sourceMeta ? (
-          <Text style={[typography.footnote, { color: colors.secondaryLabel, marginTop: spacing.sm }]}>
-            {sourceMeta.attribution}
-          </Text>
-        ) : null}
-
         {product.ingredients ? (
           <>
             <Text style={[typography.headline, styles.section, { color: colors.label }]}>Ingrédients</Text>
@@ -265,16 +254,16 @@ export default function ProductDetailScreen({ route, navigation }) {
             </View>
             <View style={styles.presets}>
               {presets.map((p) => {
-                const active = g === p.grams;
+                const active = g === p;
                 return (
                   <Pressable
-                    key={`${p.grams}-${p.label}`}
+                    key={p}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
-                    onPress={() => setGrams(String(p.grams))}
+                    onPress={() => setGrams(String(p))}
                     style={[styles.chip, { borderColor: colors.fieldBorder }, active && { backgroundColor: colors.primary, borderColor: colors.primary }]}
                   >
-                    <Text style={[typography.footnote, { color: active ? colors.onPrimary : colors.label }]}>{p.label}</Text>
+                    <Text style={[typography.footnote, { color: active ? colors.onPrimary : colors.label }]}>{p} g</Text>
                   </Pressable>
                 );
               })}

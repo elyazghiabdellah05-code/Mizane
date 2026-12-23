@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Switch, Alert } from 'react-native';
+import { View, Switch } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../../context/ThemeContext';
 import { useNutrition } from '../../context/NutritionContext';
@@ -7,6 +7,7 @@ import { scheduleReminders } from '../../services/notifications';
 import { spacing } from '../../theme/tokens';
 import Segmented from '../Segmented';
 import { SectionTitle, Row } from './ProfileParts';
+import { showAlert } from '../../utils/alert';
 
 const MODES = [
   { key: 'system', label: 'Auto' },
@@ -22,7 +23,7 @@ export default function PreferencesSection({ onReplayIntro }) {
     const next = { ...reminders, [key]: value };
     const result = await scheduleReminders(next);
     if (!result.ok) {
-      Alert.alert(
+      showAlert(
         'Rappels indisponibles',
         result.reason === 'PERMISSION'
           ? 'Les notifications sont désactivées pour Mizane. Autorisez-les dans les réglages de votre téléphone pour recevoir des rappels.'
