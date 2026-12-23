@@ -1,6 +1,6 @@
 import { MEAL_LABELS } from '../../constants/meals';
 
-const HEADER = 'date,repas,nom,grammes,kcal,proteines_g,glucides_g,lipides_g,sucres_g,sel_g';
+const HEADER = 'date,repas,nom,grammes,kcal,proteines_g,glucides_g,lipides_g,sucres_g,sel_g,fibres_g';
 
 // Un tableur interprète une cellule qui commence par = + - @ comme une formule :
 // on la préfixe d'une apostrophe pour qu'elle reste du texte.
@@ -26,6 +26,7 @@ export function buildCsv(meals) {
       num(n.fat),
       num(n.sugar),
       num(n.salt),
+      num(n.fiber),
     ].join(',');
   });
   return [HEADER, ...rows].join('\n');

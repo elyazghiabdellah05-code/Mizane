@@ -96,7 +96,7 @@ export default function MacroCalculatorModal({ visible, onClose, onApply }) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS !== 'ios'}>
         <View style={styles.header}>
           <Text style={[typography.headline, { color: colors.label }]}>Calculateur de macros</Text>
           <Pressable
@@ -110,7 +110,7 @@ export default function MacroCalculatorModal({ visible, onClose, onApply }) {
         </View>
         <Rule weight="thick" inset={spacing.md} />
 
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
           <Text style={[typography.footnote, { color: colors.secondaryLabel, letterSpacing: 0.8 }]}>
             OBJECTIF QUOTIDIEN (MIFFLIN-ST JEOR)
           </Text>
