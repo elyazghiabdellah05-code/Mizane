@@ -1,4 +1,6 @@
-const BASE_URL = 'https://world.openfoodfacts.org/api/v2/product';
+import { isOfflineId } from '../data/offlineCatalog';
+
+const BASE_URL = 'https://world.openfoodfacts.org/api/v3/product';
 const FAST_SEARCH_URL = 'https://search.openfoodfacts.org/search';
 const LEGACY_SEARCH_URL = 'https://world.openfoodfacts.org/cgi/search.pl';
 const FIELDS =
@@ -38,13 +40,13 @@ function mapProduct(p, fallbackBarcode = '') {
 
 export async function fetchProductByBarcode(rawBarcode) {
   const barcode = String(rawBarcode || '').trim();
-  if (!barcode) return { ok: false, reason: 'NOT_FOUND' };
+  if (!barcode || isOfflineId(barcode)) return { ok: false, reason: 'NOT_FOUND' };
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const url = `${BASE_URL}/${encodeURIComponent(barcode)}.json?fields=${FIELDS}`;
+    const url = `${BASE_URL}/${encodeURIComponent(barcode)}?fields=${FIELDS}`;
     const response = await fetch(url, {
       method: 'GET',
       headers: {
@@ -58,7 +60,7 @@ export async function fetchProductByBarcode(rawBarcode) {
     if (!response.ok) return { ok: false, reason: `HTTP ${response.status}` };
 
     const data = await response.json();
-    if (!data || data.status === 0 || !data.product) {
+    if (!data || data.status === 0 || data.status === 'failure' || !data.product) {
       return { ok: false, reason: 'NOT_FOUND' };
     }
 
