@@ -30,7 +30,9 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# local env files (clés d'API : ne jamais les commiter)
+.env
+.env.*
 .env*.local
 
 # typescript
